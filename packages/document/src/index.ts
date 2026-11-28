@@ -1,6 +1,6 @@
-// @open-draw/document — canonical document model (ADR-0002): flat normalized
+// @open-draw/document — canonical document model: flat normalized
 // map, derived tree, validating constructors, typed transactions, inverse
-// history. Pure data + pure functions only (R-008); zero runtime deps.
+// history. Pure data + pure functions only; zero runtime deps.
 export * from "./display-name";
 export * from "./document";
 export * from "./errors";

@@ -12,7 +12,7 @@ import {
   serializeDocument,
 } from "./index";
 
-describe("DuplicateShapes command (F5, ADR-0006 Option A)", () => {
+describe("DuplicateShapes command", () => {
   const rootGroupId = parseShapeId("group-root");
   const childGroupId = parseShapeId("group-child");
   const rectId = parseShapeId("rect-1");

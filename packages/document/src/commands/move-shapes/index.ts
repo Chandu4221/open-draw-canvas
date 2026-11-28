@@ -1,6 +1,5 @@
-// MoveShapes: translates shapes by a parent-local delta (ADR-0002 D4 —
-// parent-local coordinates). One gesture = one command batch (R-018). The
-// inverse is the same batch negated — no snapshots (R-008).
+// MoveShapes: translates shapes by a parent-local delta.
+// One gesture = one command batch. The inverse is the same batch negated.
 import { MAX_COORDINATE_BOUND, type ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";
 import type { Document } from "../../document";

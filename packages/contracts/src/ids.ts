@@ -1,9 +1,9 @@
-// Branded shape id — the only identity a shape ever has (R-006: parse, don't
-// validate). The brand keeps ids distinct from plain strings inside the core.
+// Branded shape id — the only identity a shape ever has.
+// The brand keeps ids distinct from plain strings inside the core.
 export type ShapeId = string & { readonly __brand: "ShapeId" };
 
 // Structural virtual root: a registry constant, never a record in `shapes`.
-// It cannot be selected, moved, deleted, or exported as a shape (ADR-0002 D2).
+// It cannot be selected, moved, deleted, or exported as a shape.
 export const ROOT_ID = "canvas:root" as ShapeId;
 
 const SHAPE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;

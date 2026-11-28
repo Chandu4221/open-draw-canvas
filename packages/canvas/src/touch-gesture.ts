@@ -1,4 +1,4 @@
-// Pure multi-touch gesture tracker for pinch-to-zoom and two-finger pan (R-008, R-010, ADR-0008).
+// Pure multi-touch gesture tracker for pinch-to-zoom and two-finger pan.
 import type { Point } from "@open-draw/contracts";
 
 export interface PinchDelta {

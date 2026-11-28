@@ -1,6 +1,5 @@
-// SetShapeBoundingBox: replaces one shape's bounding box (resize, ADR-0002
-// D4, ADR-0003 D5). The inverse restores the previous box. Geometry only — render
-// styles never alter semantics (R-021). Named per R-039: explicit over short.
+// SetShapeBoundingBox: replaces one shape's bounding box (resize).
+// The inverse restores the previous box. Geometry only — render styles never alter semantics.
 // For point-carrying kinds (line, pen-path), points are proportionally scaled to
 // preserve geometry within the new bounding box.
 import {

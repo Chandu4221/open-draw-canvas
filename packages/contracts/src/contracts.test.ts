@@ -72,7 +72,7 @@ describe("shape-kinds", () => {
 });
 
 describe("document-limits", () => {
-  it("exposes MAX_DOCUMENT_DEPTH as 256 per Ruling V1", () => {
+  it("exposes MAX_DOCUMENT_DEPTH as 256", () => {
     expect(MAX_DOCUMENT_DEPTH).toBe(256);
   });
 
@@ -94,7 +94,7 @@ it("includes group in built-in shape kinds and labels", () => {
 });
 
 describe("fill-styles", () => {
-  it("exposes closed registry of shape fill styles (R-005, R-007)", () => {
+  it("exposes closed registry of shape fill styles", () => {
     expect(FILL_STYLES.none).toBe("none");
     expect(FILL_STYLES.subtle).toBe("subtle");
     expect(FILL_STYLES.solid).toBe("solid");
@@ -108,7 +108,7 @@ describe("fill-styles", () => {
 });
 
 describe("spatial-contracts", () => {
-  it("exposes closed registry of spatial scopes (R-005, R-007)", () => {
+  it("exposes closed registry of spatial scopes", () => {
     expect(SPATIAL_SCOPES.siblings).toBe("siblings");
     expect(SPATIAL_SCOPES.all).toBe("all");
   });

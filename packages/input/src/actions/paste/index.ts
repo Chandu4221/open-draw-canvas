@@ -1,2 +1,2 @@
-// Paste shapes from clipboard action (F5, R-011, R-012).
+// Paste shapes from clipboard action.
 export const PASTE = "paste" as const;

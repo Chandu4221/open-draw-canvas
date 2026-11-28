@@ -1,4 +1,4 @@
-// Pure spatial snap solver and alignment guide calculations (R-002, R-005, R-008, R-010, ADR-0011).
+// Pure spatial snap solver and alignment guide calculations.
 import type { BoundingBox, Point, ShapeId } from "@open-draw/contracts";
 import { type ChildIndex, type Document, buildChildIndex, subtreeOf } from "@open-draw/document";
 import type { HandleId } from "./handles";

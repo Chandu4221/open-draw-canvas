@@ -1,4 +1,4 @@
-// Shape kind registration seam (ADR-0003 D1, D2, R-006, R-008).
+// Shape kind registration seam.
 // Allows runtime shape registration and capability lookup without stringly logic.
 import type { BoundingBox, CapabilityId, Point } from "@open-draw/contracts";
 import { CAPABILITY_VALUES } from "@open-draw/contracts";

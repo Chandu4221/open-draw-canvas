@@ -1,4 +1,4 @@
-// Shape fill resolution (R-005: as const registries, R-016: SVG presentation only, R-021: deterministic rendering).
+// Shape fill resolution: registries, SVG presentation only, deterministic rendering.
 import { FILL_STYLES } from "@open-draw/contracts";
 import type { Shape } from "@open-draw/document";
 import { escapeXml } from "./escape-xml";
@@ -17,7 +17,7 @@ export interface ResolveFillOptions {
 }
 
 /**
- * Resolves the effective SVG fill, fill-opacity, and defs for a shape based on its fillStyle and fill (R-005, R-021).
+ * Resolves the effective SVG fill, fill-opacity, and defs for a shape based on its fillStyle and fill.
  */
 export function resolveShapeFill(
   shape: Shape,

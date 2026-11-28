@@ -1,6 +1,5 @@
-// Selection is transient canvas state, never document data (R-016 placement
-// test: it does not survive save + reload). A set, ready for multi-select;
-// this milestone only ever feeds it one id.
+// Selection is transient canvas state, never document data (it does not
+// survive save + reload). A set of shape IDs for multi-select.
 import type { ShapeId } from "@open-draw/contracts";
 
 export type Selection = ReadonlySet<ShapeId>;

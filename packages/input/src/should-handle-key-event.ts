@@ -1,4 +1,4 @@
-// Pure function determining whether a keyboard event should be handled (R-008, R-011).
+// Pure function determining whether a keyboard event should be handled.
 // Framework-free, contains zero DOM types.
 import type { KeyboardEventDescriptor } from "./keyboard";
 

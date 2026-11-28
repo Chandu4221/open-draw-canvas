@@ -1,5 +1,5 @@
 // @open-draw/shapes — built-in shape kind modules (rect, ellipse, line, pen-path, text, group).
-// Implements ADR-0003 D1, D5, D6, ADR-0006. Depends ONLY on @open-draw/contracts (R-002, R-020).
+// Depends ONLY on @open-draw/contracts.
 import { type CapabilityId, SHAPE_KINDS } from "@open-draw/contracts";
 import { RECT_CAPABILITIES } from "./rect";
 import { ELLIPSE_CAPABILITIES } from "./ellipse";

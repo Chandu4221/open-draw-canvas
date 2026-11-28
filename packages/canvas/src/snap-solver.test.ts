@@ -1,4 +1,4 @@
-// Tests for pure spatial snap solver and alignment guides (R-015).
+// Tests for pure spatial snap solver and alignment guides.
 import { describe, expect, it } from "vitest";
 import { parseShapeId } from "@open-draw/contracts";
 import { HANDLES } from "./handles";

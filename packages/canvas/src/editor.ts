@@ -1,4 +1,4 @@
-// Batteries-included standalone canvas editor (R-004, R-008, R-010, R-016, R-018, ADR-0008).
+// Batteries-included standalone canvas editor.
 // Mounts an interactive SVG drawing canvas into any DOM container with zero framework dependencies.
 import {
   isRootId,

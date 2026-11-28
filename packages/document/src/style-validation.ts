@@ -1,4 +1,4 @@
-// Style validation for shapes (fill, stroke, strokeWidth, fillStyle) (R-006, ADR-0006 F1).
+// Style validation for shapes (fill, stroke, strokeWidth, fillStyle).
 import { FILL_STYLE_VALUES, type FillStyle } from "@open-draw/contracts";
 import { DocumentError } from "./errors";
 

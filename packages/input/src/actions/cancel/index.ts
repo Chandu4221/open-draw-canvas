@@ -1,2 +1,2 @@
-// Cancel interaction action (R-011, R-012).
+// Cancel interaction action.
 export const CANCEL = "cancel" as const;

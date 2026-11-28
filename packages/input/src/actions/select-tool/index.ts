@@ -1,2 +1,2 @@
-// Tool selection action (R-011, R-012).
+// Tool selection action.
 export const SELECT_TOOL = "select-tool" as const;

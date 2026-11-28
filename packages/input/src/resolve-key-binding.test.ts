@@ -1,4 +1,4 @@
-// Keybinding resolver behavior (R-011, R-015).
+// Keybinding resolver behavior.
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "./actions";
 import { resolveKeyBinding } from "./resolve-key-binding";
@@ -21,7 +21,7 @@ describe("resolveKeyBinding", () => {
     expect(resolveKeyBinding({ code: "Backspace" })).toBe(ACTIONS.deleteSelected);
   });
 
-  it("resolves tool shortcut keys according to ratified keybindings (R-011, R2)", () => {
+  it("resolves tool shortcut keys according to ratified keybindings", () => {
     expect(resolveKeyBinding({ code: "KeyV" })).toBe(ACTIONS.selectTool);
     expect(resolveKeyBinding({ code: "Digit1" })).toBe(ACTIONS.selectTool);
     expect(resolveKeyBinding({ code: "KeyR" })).toBe(ACTIONS.selectToolRect);
@@ -32,7 +32,7 @@ describe("resolveKeyBinding", () => {
     expect(resolveKeyBinding({ code: "KeyT" })).toBe(ACTIONS.selectToolText);
   });
 
-  it("resolves clipboard shortcuts (duplicate, copy, paste) when modifier is present (F5)", () => {
+  it("resolves clipboard shortcuts (duplicate, copy, paste) when modifier is present", () => {
     expect(resolveKeyBinding({ code: "KeyD", ctrlKey: true })).toBe(ACTIONS.duplicate);
     expect(resolveKeyBinding({ code: "KeyD", metaKey: true })).toBe(ACTIONS.duplicate);
     expect(resolveKeyBinding({ code: "KeyC", ctrlKey: true })).toBe(ACTIONS.copy);

@@ -1,7 +1,6 @@
-// SVG rendering of the canonical document (R-016: SVG is a rendering result,
-// never truth; R-020: the renderer never holds canonical state; ADR-0003 D3).
-// Pure Document → string (R-008). Presentation constants are registry data, not
-// stringly internals (R-005).
+// SVG rendering of the canonical document: SVG is a rendering result,
+// never truth; the renderer never holds canonical state.
+// Pure Document → string. Presentation constants are registry data.
 import type { BoundingBox, Point } from "@open-draw/contracts";
 import { RENDER_STYLES } from "./document-to-svg";
 
@@ -12,7 +11,7 @@ export * from "./escape-xml";
 export const HANDLE_SIZE_PX = 8;
 
 // Selection outline + 8 handles (4 corners + 4 edge midpoints), in world space.
-// Handle size is divided by zoom so overlays counter-scale and never detach (R-031, ADR-0006 Option A).
+// Handle size is divided by zoom so overlays counter-scale and never detach.
 export function selectionOverlayToSvg(box: BoundingBox, zoom: number): string {
   const outline = `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="none" stroke="${RENDER_STYLES.selectionStroke}" stroke-dasharray="${RENDER_STYLES.selectionDasharray}" />`;
   const half = HANDLE_SIZE_PX / zoom / 2;
@@ -40,7 +39,7 @@ export function selectionOverlayToSvg(box: BoundingBox, zoom: number): string {
   return outline + handles;
 }
 
-// Transient gesture previews (presentation only, R-031; document never touched mid-gesture).
+// Transient gesture previews (presentation only; document never touched mid-gesture).
 export function previewBoxToSvg(box: BoundingBox): string {
   return `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="${RENDER_STYLES.contentFill}" stroke="${RENDER_STYLES.selectionStroke}" stroke-dasharray="${RENDER_STYLES.selectionDasharray}" />`;
 }

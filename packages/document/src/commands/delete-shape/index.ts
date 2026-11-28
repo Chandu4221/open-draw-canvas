@@ -1,5 +1,5 @@
 // DeleteShape: removes a shape and its whole subtree; the inverse recreates
-// the subtree parent-first, so undo restores it in one batch (ADR-0002 D8).
+// the subtree parent-first, so undo restores it in one batch.
 import type { ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";
 import type { Document } from "../../document";

@@ -1,4 +1,4 @@
-/// @open-draw/canvas — public SDK contract surface (R-004, R-010, R-036, ADR-0008).
+/// @open-draw/canvas — public SDK contract surface.
 /// Pure interaction core and batteries-included visual canvas controller.
 
 export const CANVAS_VERSION = "0.10.0" as const;
@@ -204,7 +204,7 @@ export {
   type SpatialExtractionOptions,
 } from "@open-draw/contracts";
 
-// Re-exported document operations (ADR-0008 D1)
+// Re-exported document operations
 export {
   createDocument,
   type Document,
@@ -248,7 +248,7 @@ export {
   BASE_SHAPE_KEY_SET,
 } from "@open-draw/document";
 
-// Re-exported built-in shapes (ADR-0008 D1)
+// Re-exported built-in shapes
 export {
   GROUP_KIND,
   GROUP_CAPABILITIES,
@@ -271,7 +271,7 @@ export {
   BUILTIN_SHAPE_CAPABILITIES,
 } from "@open-draw/shapes";
 
-// Re-exported SVG renderer (ADR-0008 D1)
+// Re-exported SVG renderer
 export {
   documentToSvg,
   shapeToSvg,
@@ -289,7 +289,7 @@ export {
   previewPenPathToSvg,
 } from "@open-draw/renderer-svg";
 
-// Re-exported input bindings (ADR-0008 D1)
+// Re-exported input bindings
 export {
   resolveKeyBinding,
   ACTIONS,

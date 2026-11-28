@@ -1,4 +1,4 @@
-// Pure hit-testing over the canonical document (R-016: no cached truth, ADR-0003 D1/D5).
+// Pure hit-testing over the canonical document: no cached truth.
 // Topmost = last in the pre-order walk. Handles are picked in screen space.
 import { isRootId, type BoundingBox, type Point, type ShapeId } from "@open-draw/contracts";
 import {
@@ -140,7 +140,7 @@ export function pickHandle(
   return null;
 }
 
-// Double-click selection drill-down (Idea 5, Milestone 09).
+// Double-click selection drill-down:
 // Single click selects root container; double click drills into children.
 export function resolveSelectionDrillDown(
   document: Document,

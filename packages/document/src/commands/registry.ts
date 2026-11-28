@@ -1,4 +1,4 @@
-// Closed registry of named commands (R-011/R-012, ADR-0002 D8, ADR-0004 D9). Members live
+// Closed registry of named commands. Members live
 // in uniform folders next to this file; this file is the registry index.
 export const COMMANDS = {
   createShape: "CreateShape",

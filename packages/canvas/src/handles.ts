@@ -1,5 +1,5 @@
-// Resize handles: transient presentation affordances (R-031 — overlays are
-// presentation state only, never stored; ADR-0006 Option A).
+// Resize handles: transient presentation affordances (overlays are
+// presentation state only, never stored).
 // Four corner handles and four edge midpoint handles.
 export const HANDLES = {
   nw: "nw",

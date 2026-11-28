@@ -1,4 +1,4 @@
-// Derived display names (ADR-0002 D5, R-042): labels describe for humans, ids
+// Derived display names: labels describe for humans, ids
 // identify for machines; the display name is never stored.
 import { SHAPE_KIND_LABELS, type BuiltinShapeKind } from "@open-draw/contracts";
 import type { Shape } from "./shape";

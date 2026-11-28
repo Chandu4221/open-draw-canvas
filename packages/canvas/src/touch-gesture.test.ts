@@ -1,4 +1,4 @@
-// Tests for pure touch tracker and pinch-to-zoom / pan calculations (R-015).
+// Tests for pure touch tracker and pinch-to-zoom / pan calculations.
 import { describe, expect, it } from "vitest";
 import {
   addTouchPointer,

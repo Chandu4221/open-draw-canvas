@@ -1,5 +1,4 @@
-// Hit-testing behavior (R-015/R-016: picks are computed from the canonical
-// document, never cached).
+// Hit-testing behavior: picks are computed from the canonical document.
 import { describe, expect, it } from "vitest";
 import { parseShapeId } from "@open-draw/contracts";
 import { createDocument, createGroup, createRect, type Shape } from "@open-draw/document";
@@ -75,7 +74,7 @@ describe("pickHandle", () => {
   });
 });
 
-describe("boxIntersectsBox (F3, ADR-0006 Option A)", () => {
+describe("boxIntersectsBox", () => {
   it("detects overlapping boxes", () => {
     const a = { x: 10, y: 10, width: 50, height: 50 };
     const b = { x: 40, y: 40, width: 50, height: 50 };
@@ -95,7 +94,7 @@ describe("boxIntersectsBox (F3, ADR-0006 Option A)", () => {
   });
 });
 
-describe("pickShapesInBox (F3, ADR-0006 Option A)", () => {
+describe("pickShapesInBox", () => {
   it("picks shapes whose bounding boxes intersect the marquee box", () => {
     // Marquee intersects both rects inside group-1, but is enclosed by group-1
     const marquee = { x: 5, y: 5, width: 40, height: 40 };
@@ -112,7 +111,7 @@ describe("pickShapesInBox (F3, ADR-0006 Option A)", () => {
   });
 });
 
-describe("resolveSelectionDrillDown (Idea 5, Milestone 09)", () => {
+describe("resolveSelectionDrillDown", () => {
   it("selects top-level root container on single-click when nothing is selected", () => {
     // Clicking on grandchild or child selects group-1 (root container)
     expect(resolveSelectionDrillDown(document, grandchildId, null, false)).toBe(groupId);
@@ -162,7 +161,7 @@ describe("resolveSelectionDrillDown (Idea 5, Milestone 09)", () => {
   });
 });
 
-describe("Differential Fuzz: Spatial Index vs Brute Force Equivalence (ADR-0011)", () => {
+describe("Differential Fuzz: Spatial Index vs Brute Force Equivalence", () => {
   it("yields 100% equivalent results across 100+ randomized shapes for pickShape and pickShapesInBox", () => {
     const parentGroup = parseShapeId("fuzz-group");
     const shapes: Shape[] = [createGroup(parentGroup, { x: 0, y: 0, width: 4000, height: 4000 })];

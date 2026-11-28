@@ -1,4 +1,4 @@
-// Keyboard event guard behavior (R-008, R-011, R-015).
+// Keyboard event guard behavior.
 import { describe, expect, it } from "vitest";
 import { shouldHandleKeyEvent } from "./should-handle-key-event";
 

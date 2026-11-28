@@ -1,4 +1,4 @@
-// XML / SVG text and attribute escaping (R-008, R-016).
+// XML / SVG text and attribute escaping.
 // Escapes &, <, >, ", and ' to XML entities.
 
 function stripDisallowedXmlControlChars(value: string): string {

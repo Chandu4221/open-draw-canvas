@@ -1,4 +1,4 @@
-// Tests for 2D STR R-Tree spatial index (R-015, ADR-0011).
+// Tests for 2D STR R-Tree spatial index.
 import { describe, expect, it } from "vitest";
 import { parseShapeId } from "@open-draw/contracts";
 import { createDocument, createGroup, createRect, type Document } from "@open-draw/document";
@@ -188,7 +188,7 @@ describe("updateSpatialIndexItem", () => {
     expect(newHits[0]?.zIndex).toBe(0);
   });
 
-  it("returns null when item is not found in spatial index (P2 failure mode)", () => {
+  it("returns null when item is not found in spatial index", () => {
     const items: SpatialIndexItem[] = [
       { id: parseShapeId("s1"), box: { x: 0, y: 0, width: 50, height: 50 }, zIndex: 0 },
     ];
@@ -286,7 +286,7 @@ describe("findIncrementalSpatialChanges & updateSpatialIndexFromDocument", () =>
     expect(canvas.pickShape(doc2, { x: 210, y: 210 })).toBe(rect1);
   });
 
-  it("falls back to clean full rebuild when incremental spatial update fails and preserves query correctness (P2)", () => {
+  it("falls back to clean full rebuild when incremental spatial update fails and preserves query correctness", () => {
     const groupId = parseShapeId("p1");
     const rect1 = parseShapeId("r1");
     const doc1 = createDocument([

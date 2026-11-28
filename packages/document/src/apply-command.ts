@@ -1,5 +1,5 @@
 // Mutates a shape record in-place for a single command and returns inverse commands.
-// Used by applyTransaction to batch N commands in O(N) without intermediate Document copying (R-018, ADR-0002 D8).
+// Used by applyTransaction to batch N commands in O(N) without intermediate Document copying.
 import type { BoundingBox, PluginId, ShapeId } from "@open-draw/contracts";
 import { MAX_COORDINATE_BOUND, parsePluginId, SHAPE_KINDS } from "@open-draw/contracts";
 import { COMMANDS } from "./commands/registry";

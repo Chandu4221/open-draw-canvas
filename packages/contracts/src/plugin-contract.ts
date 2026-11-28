@@ -1,4 +1,4 @@
-// Plugin contracts and branded plugin identifiers (ADR-0003 D4, R-006, R-044).
+// Plugin contracts and branded plugin identifiers.
 // Plugin ids are namespaced "<scope>:<name>" kebab-case branded strings.
 export type PluginId = string & { readonly __brand: "PluginId" };
 
@@ -11,7 +11,7 @@ export function isValidPluginId(value: string): boolean {
 }
 
 // Boundary conversion: validates candidate plugin id and brands it.
-// Fails loudly on invalid syntax (R-006).
+// Fails loudly on invalid syntax.
 export function parsePluginId(value: unknown): PluginId {
   if (typeof value !== "string" || !PLUGIN_ID_PATTERN.test(value)) {
     throw new Error(`parsePluginId: invalid plugin id: ${JSON.stringify(value)}`);

@@ -1,2 +1,2 @@
-// Idle: no gesture in flight (R-009).
+// Idle: no gesture in flight.
 export const IDLE = "idle" as const;

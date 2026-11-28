@@ -1,2 +1,2 @@
-// Duplicate selected shapes action (F5, R-011, R-012).
+// Duplicate selected shapes action.
 export const DUPLICATE = "duplicate" as const;

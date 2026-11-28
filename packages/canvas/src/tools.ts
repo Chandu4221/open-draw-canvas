@@ -1,7 +1,6 @@
-// Closed registry of interaction tools (R-005, R-012, ADR-0003 D8).
-// Tools are transient view state — never stored in the document (R-016 placement test).
-// Serialized values are kebab-case (R-014), so the type derives from the VALUES —
-// the same value-union pattern as CommandId in the commands registry.
+// Closed registry of interaction tools.
+// Tools are transient view state — never stored in the document.
+// Serialized values are kebab-case, so the type derives from the values.
 export const TOOLS = {
   select: "select",
   drawRect: "draw-rect",

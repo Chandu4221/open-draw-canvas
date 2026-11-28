@@ -1,5 +1,5 @@
-// Named interaction events from the registry (R-019). The imperative shell
-// computes hits and intents; the machine consumes pure data (R-008/R-009).
+// Named interaction events from the registry. The imperative shell
+// computes hits and intents; the machine consumes pure data.
 import type { Point, ShapeId } from "@open-draw/contracts";
 import type { HandleId } from "./handles";
 import type { ToolId } from "./tools";
@@ -14,7 +14,7 @@ export const CANVAS_EVENTS = {
   keyEscape: "keyEscape",
 } as const;
 
-// Named controller events from the registry (R-005, R-019).
+// Named controller events from the registry.
 export const CONTROLLER_EVENTS = {
   documentChanged: "documentChanged",
   selectionChanged: "selectionChanged",

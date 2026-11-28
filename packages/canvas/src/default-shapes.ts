@@ -1,4 +1,4 @@
-// Default built-in shape kind registrations for @open-draw/canvas (ADR-0008 D4).
+// Default built-in shape kind registrations for @open-draw/canvas.
 // Provides batteries-included out-of-the-box hit testing and capability resolution.
 import { SHAPE_KINDS } from "@open-draw/contracts";
 import type { LineShape, PenPathShape } from "@open-draw/document";

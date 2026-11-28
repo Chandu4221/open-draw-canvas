@@ -1,5 +1,5 @@
 // ReparentShape: moves a shape under a new parent; the caller supplies the
-// new parent-local bounding box (ADR-0002 D4/D8). The inverse restores the
+// new parent-local bounding box. The inverse restores the
 // old parent and bounding box. Cycles are rejected by createDocument's
 // structural validation.
 import type { BoundingBox, ShapeId } from "@open-draw/contracts";

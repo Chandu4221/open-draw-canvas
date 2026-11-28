@@ -72,7 +72,7 @@ describe("documentToSvg", () => {
     );
   });
 
-  it("renders defined fallback dashed box and fires onFallback for unregistered shape kind (ADR-0003 D3)", () => {
+  it("renders defined fallback dashed box and fires onFallback for unregistered shape kind", () => {
     const starId = parseShapeId("star-1");
     const starKind = parseCustomShapeKind("vendor:star");
 
@@ -134,7 +134,7 @@ const MOCK_CUSTOM_RENDERERS: Readonly<Record<string, ShapeSvgRenderer>> = Object
     `<path d="M${box.x},${box.y} L${box.x + box.width},${box.y}" stroke="#2d3748" fill="${shape.fill ?? "none"}" />`,
 });
 
-describe("customRenderers style override (ADR-0005 D3, R-021)", () => {
+describe("customRenderers style override", () => {
   it("renders deterministic byte-identical SVG for the same shape across calls", () => {
     const rectId = parseShapeId("rect-1");
     const doc = createDocument([createRect(rectId, { x: 50, y: 60, width: 200, height: 100 })]);
@@ -204,7 +204,7 @@ describe("selectionOverlayToSvg", () => {
   });
 });
 
-describe("shape styling (fill, stroke, strokeWidth) (F1, ADR-0006 Option A)", () => {
+describe("shape styling (fill, stroke, strokeWidth)", () => {
   it("renders custom fill, stroke, and stroke-width on rect and ellipse", () => {
     const rectId = parseShapeId("rect-styled");
     const doc = createDocument([
@@ -245,7 +245,7 @@ describe("shape styling (fill, stroke, strokeWidth) (F1, ADR-0006 Option A)", ()
   });
 });
 
-describe("visible text on shapes (F2, ADR-0006 Option A / shape.content)", () => {
+describe("visible text on shapes (shape.content)", () => {
   it("renders centered clipped text when shape.content is present", () => {
     const rectId = parseShapeId("rect-with-content");
     const doc = createDocument([
@@ -353,7 +353,7 @@ describe("visible text on shapes (F2, ADR-0006 Option A / shape.content)", () =>
     expect(svg).toContain('x="200" y="200"');
   });
 
-  describe("shape fillStyle rendering (R-005, R-021)", () => {
+  describe("shape fillStyle rendering", () => {
     it("renders fill=none for fillStyle=none (transparent background)", () => {
       const rectId = parseShapeId("rect-transparent");
       const doc = createDocument([
@@ -411,7 +411,7 @@ describe("visible text on shapes (F2, ADR-0006 Option A / shape.content)", () =>
       expect(svg).toContain('fill="url(#od-pattern-hatch-inst1-rect-hatch)"');
     });
 
-    it("renders fillStyle with custom renderers (R-021)", () => {
+    it("renders fillStyle with custom renderers", () => {
       const rectId = parseShapeId("rect-custom-transp");
       const doc = createDocument([
         createRect(

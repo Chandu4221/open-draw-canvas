@@ -1,4 +1,4 @@
-// Standalone editor behavior tests (R-015: describe = subject, it = behavior).
+// Standalone editor behavior tests.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FILL_STYLES, parsePluginId, parseShapeId, ROOT_ID } from "@open-draw/contracts";
 import { COMMANDS, createDocument, createRect } from "@open-draw/document";
@@ -523,7 +523,7 @@ describe("createEditor", () => {
     expect(editor.getSelection()).toEqual([rect.id]);
   });
 
-  it("preserves undo/redo history on setDocument and loadJson when preserveHistory is enabled (P1-3)", () => {
+  it("preserves undo/redo history on setDocument and loadJson when preserveHistory is enabled", () => {
     editor = createEditor(container as unknown as HTMLElement);
     const rect1 = createRect(parseShapeId("rect-hist-1"), { x: 0, y: 0, width: 50, height: 50 });
     editor.execute({ type: COMMANDS.createShape, shape: rect1 });
@@ -543,7 +543,7 @@ describe("createEditor", () => {
     expect(editor.canUndo()).toBe(true);
   });
 
-  it("isolates shape ID sequences across independent editor instances (P0-4)", () => {
+  it("isolates shape ID sequences across independent editor instances", () => {
     const containerA = new MockDomNode("div");
     const containerB = new MockDomNode("div");
     const shapeA = createRect(parseShapeId("seed-a"), { x: 0, y: 0, width: 20, height: 20 });
@@ -589,14 +589,14 @@ describe("createEditor", () => {
 
     const idsB = Object.keys(edB.getDocument().shapes).filter((id) => id !== "seed-b");
     expect(idsB).toHaveLength(1);
-    // Editor B starts from its own independent sequence with disjoint shape IDs (P1-4)
+    // Editor B starts from its own independent sequence with disjoint shape IDs
     expect(idsB[0]).not.toBe(idsA[0]);
 
     edA.destroy();
     edB.destroy();
   });
 
-  it("handles copy and paste shortcuts for selected shapes (P0-1)", () => {
+  it("handles copy and paste shortcuts for selected shapes", () => {
     const rect = createRect(parseShapeId("rect-cp"), { x: 10, y: 10, width: 60, height: 40 });
     editor = createEditor(container as unknown as HTMLElement, {
       document: createDocument([rect]),
@@ -644,7 +644,7 @@ describe("createEditor", () => {
     expect(editor.getSelection()).toEqual([pasted.id]);
   });
 
-  it("serializes payload to system clipboard on copy (P1-2)", async () => {
+  it("serializes payload to system clipboard on copy", async () => {
     let writtenText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     Object.defineProperty(globalThis, "navigator", {
@@ -691,7 +691,7 @@ describe("createEditor", () => {
     }
   });
 
-  it("updates text content and supports text editing API (P0-2)", () => {
+  it("updates text content and supports text editing API", () => {
     const rect = createRect(parseShapeId("rect-txt"), { x: 0, y: 0, width: 100, height: 40 });
     editor = createEditor(container as unknown as HTMLElement, {
       document: createDocument([rect]),
@@ -708,7 +708,7 @@ describe("createEditor", () => {
     expect(editor.getDocument().shapes[rect.id]?.content).toBeUndefined();
   });
 
-  it("provides shape style APIs (P1-1)", () => {
+  it("provides shape style APIs", () => {
     const rect = createRect(parseShapeId("rect-style"), { x: 0, y: 0, width: 100, height: 40 });
     editor = createEditor(container as unknown as HTMLElement, {
       document: createDocument([rect]),
@@ -727,7 +727,7 @@ describe("createEditor", () => {
     expect(styled.fillStyle).toBe(FILL_STYLES.none);
   });
 
-  it("emits machineChanged when interaction state changes (P1-2)", () => {
+  it("emits machineChanged when interaction state changes", () => {
     editor = createEditor(container as unknown as HTMLElement);
     let count = 0;
     editor.subscribe("machineChanged" as unknown as "toolChanged", () => {
@@ -747,7 +747,7 @@ describe("createEditor", () => {
     expect(count).toBe(1);
   });
 
-  it("resizes multiple selected shapes proportionately from collective bounds (P0-3)", () => {
+  it("resizes multiple selected shapes proportionately from collective bounds", () => {
     const rect1 = createRect(parseShapeId("multi-1"), { x: 0, y: 0, width: 100, height: 100 });
     const rect2 = createRect(parseShapeId("multi-2"), { x: 100, y: 0, width: 100, height: 100 });
     editor = createEditor(container as unknown as HTMLElement, {
@@ -784,7 +784,7 @@ describe("createEditor", () => {
     expect(updated2.boundingBox.height).toBe(200);
   });
 
-  it("suppresses drag gesture when pointer movement is below 3px threshold (P1-4)", () => {
+  it("suppresses drag gesture when pointer movement is below 3px threshold", () => {
     const rect = createRect(parseShapeId("rect-thresh"), { x: 20, y: 20, width: 50, height: 50 });
     editor = createEditor(container as unknown as HTMLElement, {
       document: createDocument([rect]),
@@ -814,7 +814,7 @@ describe("createEditor", () => {
     expect(editor.canUndo()).toBe(false);
   });
 
-  it("adds to existing selection on Shift+marquee gesture (P1-4)", () => {
+  it("adds to existing selection on Shift+marquee gesture", () => {
     const rect1 = createRect(parseShapeId("rect-m-1"), { x: 10, y: 10, width: 40, height: 40 });
     const rect2 = createRect(parseShapeId("rect-m-2"), { x: 100, y: 100, width: 40, height: 40 });
     editor = createEditor(container as unknown as HTMLElement, {
@@ -932,7 +932,7 @@ describe("createEditor", () => {
   });
 
   it("parents newly drawn shapes to enclosing container and supports N levels of nested parenting", () => {
-    // Level 1: root container (0, 0, 800, 600) with container metadata (R-024, R-026)
+    // Level 1: root container (0, 0, 800, 600) with container metadata
     const rootContainer = createRect(
       parseShapeId("c-root"),
       {
@@ -995,7 +995,7 @@ describe("createEditor", () => {
   });
 
   it("reparents dragged shape into nested container at level N when dragged over it", () => {
-    // Level 1: root container (0, 0, 800, 600) with container metadata (R-024, R-026)
+    // Level 1: root container (0, 0, 800, 600) with container metadata
     const rootContainer = createRect(
       parseShapeId("drag-root"),
       {
@@ -1050,7 +1050,7 @@ describe("createEditor", () => {
     expect(dragged.boundingBox.height).toBe(40);
   });
 
-  it("does not reparent shape when dragged over another rectangle on a platform-agnostic canvas (R-004, R-024, R-026)", () => {
+  it("does not reparent shape when dragged over another rectangle on a platform-agnostic canvas", () => {
     // Both shapes are on ROOT_ID with no platform metadata
     const baseRect = createRect(parseShapeId("base-rect"), {
       x: 0,
@@ -1559,7 +1559,7 @@ describe("createEditor", () => {
     expect(docAfterMove.shapes[moving.id]!.boundingBox.x).toBe(102);
   });
 
-  it("reads system clipboard on paste when external payload was copied after local copy (P1.1)", async () => {
+  it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     Object.defineProperty(globalThis, "navigator", {
@@ -1642,7 +1642,7 @@ describe("createEditor", () => {
     }
   });
 
-  it("isolates active mouse drag gesture from secondary touch pointer events (P1.2)", () => {
+  it("isolates active mouse drag gesture from secondary touch pointer events", () => {
     const rect = createRect(parseShapeId("rect-drag-isolated"), {
       x: 50,
       y: 50,
@@ -1721,7 +1721,7 @@ describe("createEditor", () => {
     expect(moved.boundingBox.y).toBe(110);
   });
 
-  it("enforces paste limits and 2x scale safety boundaries (P1.3 & 2x Safety)", async () => {
+  it("enforces paste limits and 2x scale safety boundaries", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     Object.defineProperty(globalThis, "navigator", {
@@ -1828,7 +1828,7 @@ describe("createEditor", () => {
     }
   });
 
-  it("pastes full OpenDraw document JSON directly into canvas (R-006, R-016)", async () => {
+  it("pastes full OpenDraw document JSON directly into canvas", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     Object.defineProperty(globalThis, "navigator", {
@@ -2494,7 +2494,7 @@ describe("createEditor", () => {
     expect(editor.getSelection()).toEqual([rectId]);
   });
 
-  it("supports canvas.batch to coalesce repeated event emissions (Issue 7, R-018)", () => {
+  it("supports canvas.batch to coalesce repeated event emissions", () => {
     editor = createEditor(container as unknown as HTMLElement);
     let docEvents = 0;
     editor.subscribe(CONTROLLER_EVENTS.documentChanged, () => docEvents++);

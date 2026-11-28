@@ -1,4 +1,4 @@
-// Pure function resolving keyboard event descriptor to a registered action (R-008, R-011).
+// Pure function resolving keyboard event descriptor to a registered action.
 import type { ActionId } from "./actions";
 import { DEFAULT_KEY_BINDINGS, type KeyBindings, type KeyboardEventDescriptor } from "./keyboard";
 

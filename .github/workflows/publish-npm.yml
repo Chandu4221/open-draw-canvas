@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   verify-main:
-    name: "Publish must come from main (R-034)"
+    name: "Validate release branch"
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -29,7 +29,7 @@ jobs:
         run: |
           git fetch origin main
           git merge-base --is-ancestor HEAD origin/main || {
-            echo "::error::Publishing is permitted from main branch only (R-034)."
+            echo "::error::Publishing is permitted from main branch only."
             exit 1
           }
 

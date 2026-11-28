@@ -1,4 +1,4 @@
-// Scale and performance benchmarks for in-tree 2D STR R-Tree (ADR-0011).
+// Scale and performance benchmarks for in-tree 2D STR R-Tree.
 import { describe, expect, it } from "vitest";
 import { parseShapeId } from "@open-draw/contracts";
 import {
@@ -16,7 +16,7 @@ import {
 import { findIncrementalSpatialChanges } from "./spatial-incremental";
 import { createCanvas } from "../create-canvas";
 
-describe("Spatial Index Scale & Performance (ADR-0011)", () => {
+describe("Spatial Index Scale & Performance", () => {
   it("bulk-builds and queries a 2,000 shape document under tight performance budgets", () => {
     const groupId = parseShapeId("group-main");
     const shapes: Shape[] = [createGroup(groupId, { x: 0, y: 0, width: 5000, height: 5000 })];
@@ -66,7 +66,7 @@ describe("Spatial Index Scale & Performance (ADR-0011)", () => {
     const queryDurationMs = performance.now() - startQueries;
     const avgQueryMs = queryDurationMs / (20 * queryPoints.length);
 
-    // Each spatial point query executes with sub-millisecond latency (ADR-0011)
+    // Each spatial point query executes with sub-millisecond latency
     expect(avgQueryMs).toBeLessThan(0.5);
 
     // 3. Verify hit accuracy against known points

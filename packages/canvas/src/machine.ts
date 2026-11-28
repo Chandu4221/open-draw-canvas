@@ -1,8 +1,7 @@
-// Interaction state machine: a pure (state, event) → state table (R-009).
+// Interaction state machine: a pure (state, event) → state table.
 // The machine owns state, not side effects — gesture effects (transactions)
-// are computed by the shell at pointer-up: one gesture = one commit (R-008,
-// R-018). Camera changes are transforms handled by the shell (R-017); the
-// machine ignores wheel events.
+// are computed by the shell at pointer-up: one gesture = one commit.
+// Camera changes are transforms handled by the shell; the machine ignores wheel events.
 import type { Point, ShapeId } from "@open-draw/contracts";
 import type { HandleId } from "./handles";
 import { CANVAS_EVENTS, type CanvasEvent } from "./events";
@@ -29,9 +28,9 @@ export function transition(previous: MachineState, event: CanvasEvent): MachineS
       if (event.panRequested) {
         return { ...INITIAL_MACHINE_STATE, stateId: STATES.panning };
       }
-      // A draw tool always draws — even over pages and shapes. Checked BEFORE
-      // hit/handle so drawing inside an existing page is never hijacked into
-      // a drag of the page itself (review round 2, Finding 1).
+      // A draw tool always draws — even over containers and shapes. Checked BEFORE
+      // hit/handle so drawing inside an existing container is never hijacked into
+      // a drag of the container itself.
       if (event.tool !== TOOLS.select) {
         return {
           ...INITIAL_MACHINE_STATE,

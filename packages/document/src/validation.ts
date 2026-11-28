@@ -1,7 +1,5 @@
-// Boundary parser: `unknown` in, typed `Document` out (R-006: parse, don't
-// validate; R-044: opaque plugin data forward compatibility). Hand-rolled on
-// purpose — zero runtime dependencies in the document core; Zod is re-evaluated
-// only when a real external boundary demands it.
+// Boundary parser: `unknown` in, typed `Document` out.
+// Hand-rolled on purpose — zero runtime dependencies in the document core.
 import type { BoundingBox, CustomShapeKind, Point, ShapeId, ShapeKind } from "@open-draw/contracts";
 import {
   MAX_COORDINATE_BOUND,
@@ -209,7 +207,7 @@ export function parseDocument(input: unknown): Document {
     throw new DocumentError("invalidDocument", "shapes must be a record keyed by shape id");
   }
 
-  // Pre-validate document depth before expensive per-shape parsing (Ruling V1, R-006)
+  // Pre-validate document depth before expensive per-shape parsing
   validateDocumentDepth(input.shapes);
 
   const shapeEntries = Object.entries(input.shapes);

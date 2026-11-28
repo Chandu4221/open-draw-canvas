@@ -1,4 +1,4 @@
-// Pre-validation of document tree depth (R-006, Ruling V1).
+// Pre-validation of document tree depth.
 // Ensures hostile nested documents are rejected in O(N) before allocation.
 import { MAX_DOCUMENT_DEPTH, ROOT_ID } from "@open-draw/contracts";
 import { DocumentError } from "./errors";

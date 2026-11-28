@@ -1,4 +1,4 @@
-// @open-draw/input public exports (R-011).
+// @open-draw/input public exports.
 export * from "./actions";
 export * from "./keyboard";
 export * from "./resolve-key-binding";

@@ -1,4 +1,4 @@
-// Serialization and boundary parser behavior (R-006, R-015, R-041, R-044, ADR-0003).
+// Serialization and boundary parser behavior.
 import { describe, expect, it } from "vitest";
 import {
   FILL_STYLES,
@@ -107,7 +107,7 @@ describe("serializeDocument & parseDocument", () => {
     expect(parsedPen.points[1]).toEqual({ x: 40, y: 80 });
   });
 
-  it("preserves meta.pluginData opaquely and byte-stably (R-044)", () => {
+  it("preserves meta.pluginData opaquely and byte-stably", () => {
     const rectId = parseShapeId("rect-1");
     const pluginA = parsePluginId("third-party:analytics");
     const pluginB = parsePluginId("custom-vendor:settings");
@@ -144,7 +144,7 @@ describe("serializeDocument & parseDocument", () => {
     });
   });
 
-  it("rejects non-serializable pluginData at serialize time with DocumentError (R-044)", () => {
+  it("rejects non-serializable pluginData at serialize time with DocumentError", () => {
     const rectId = parseShapeId("rect-1");
     const pluginA = parsePluginId("vendor:broken");
 
@@ -211,7 +211,7 @@ describe("serializeDocument & parseDocument", () => {
     expect((parsed.shapes[starId] as CustomShape).customData?.pointsCount).toBe(5);
   });
 
-  it("round-trips shape fillStyle byte-stably across all variants (R-005, R-041)", () => {
+  it("round-trips shape fillStyle byte-stably across all variants", () => {
     const rNone = parseShapeId("r-none");
     const rSubtle = parseShapeId("r-subtle");
     const rSolid = parseShapeId("r-solid");
