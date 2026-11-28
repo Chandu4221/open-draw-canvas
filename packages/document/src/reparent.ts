@@ -1,4 +1,4 @@
-// Pure reparenting helpers for N-level deep canvas hierarchies (R-008, R-016, R-026).
+// Pure reparenting helpers for N-level deep canvas hierarchies.
 // Handles container drop-target picking, coordinate-space conversion,
 // cycle prevention, and multi-selection pruning.
 import type { BoundingBox, Point, ShapeId } from "@open-draw/contracts";

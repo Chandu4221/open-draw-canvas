@@ -1,5 +1,5 @@
-// Derived tree operations (ADR-0002 D1: the tree is never stored twice) —
-// small pure functions over the flat map (R-008).
+// Derived tree operations: the tree is derived on demand
+// via small pure functions over the flat map.
 import type { BoundingBox, ShapeId } from "@open-draw/contracts";
 import { ROOT_ID } from "@open-draw/contracts";
 import type { Document } from "./document";
@@ -21,8 +21,7 @@ export function buildChildIndex(document: Document): ChildIndex {
   return index;
 }
 
-// Sibling order: map insertion order by default; meta.order overrides per
-// device type (the derive pipeline consumes both — ADR-0002 D6).
+// Sibling order: map insertion order by default.
 export function childrenOf(
   document: Document,
   parent: ShapeId,
@@ -76,7 +75,7 @@ export function ancestorsOf(document: Document, shape: Shape): readonly Shape[] 
 }
 
 // Absolute canvas-space bounding box, derived by walking parent-local
-// bounding boxes (ADR-0002 D4).
+// bounding boxes.
 export function absoluteBoundingBox(document: Document, shape: Shape): BoundingBox {
   let x = shape.boundingBox.x;
   let y = shape.boundingBox.y;

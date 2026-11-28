@@ -1,6 +1,5 @@
-// DuplicateShapes: clones shapes and their subtrees with an offset (F5, ADR-0006 Option A).
-// Parent-child links are remapped to new cloned IDs. One gesture = one transaction (R-018).
-// Platform and style are preserved on root shapes (R-026).
+// DuplicateShapes: clones shapes and their subtrees with an offset.
+// Parent-child links are remapped to new cloned IDs. One gesture = one transaction.
 import { MAX_COORDINATE_BOUND, parseShapeId, type ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";
 import type { Document } from "../../document";

@@ -1,7 +1,6 @@
 import type { CapabilityId } from "./capabilities";
 
-// Closed registry of built-in shape kinds and open custom shape contract
-// (ADR-0002 D3, ADR-0003 D2, R-005, R-006).
+// Closed registry of built-in shape kinds and open custom shape contract.
 // One canonical list for built-ins; `SHAPE_KIND_LABELS` lives in the same module
 // so display names never drift from the kinds they label.
 //
@@ -41,7 +40,7 @@ export function isValidCustomShapeKind(value: string): boolean {
 }
 
 // Boundary conversion: validates candidate custom shape kind and brands it.
-// Fails loudly on invalid syntax (R-006).
+// Fails loudly on invalid syntax.
 export function parseCustomShapeKind(value: unknown): CustomShapeKind {
   if (typeof value !== "string" || !CUSTOM_SHAPE_KIND_PATTERN.test(value)) {
     throw new Error(`parseCustomShapeKind: invalid custom shape kind: ${JSON.stringify(value)}`);

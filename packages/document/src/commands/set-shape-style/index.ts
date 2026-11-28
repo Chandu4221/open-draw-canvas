@@ -1,5 +1,5 @@
 // SetShapeStyle: sets or clears (null) shape styling (fill, stroke, strokeWidth, fillStyle).
-// (ADR-0006 Option A, F1). Inverse restores previous style values.
+// Inverse restores previous style values.
 import type { FillStyle, ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";
 import type { Document } from "../../document";

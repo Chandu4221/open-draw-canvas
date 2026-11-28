@@ -24,7 +24,7 @@ function generateGridDocument(count: number): Shape[] {
   return shapes;
 }
 
-describe("Macro Rendering Benchmarks (ADR-0008, ADR-0011)", () => {
+describe("Macro Rendering Benchmarks", () => {
   const scales = [
     { count: 2000, label: "2k baseline", maxCullMs: 30, maxHitMs: 1.0 },
     { count: 5000, label: "5k macro scale", maxCullMs: 70, maxHitMs: 1.0 },

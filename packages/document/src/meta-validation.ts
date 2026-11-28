@@ -1,4 +1,4 @@
-// Meta validation for shapes (R-006, R-044).
+// Meta validation for shapes.
 // Validates meta object structure, prototype pollution guards, and pluginData envelope.
 import type { PluginId } from "@open-draw/contracts";
 import { isValidPluginId } from "@open-draw/contracts";
@@ -48,7 +48,7 @@ export function parseMeta(value: unknown): ShapeMeta {
     );
   }
 
-  // R-044: Validate pluginData envelope (PluginId syntax), but treat contents as opaque
+  // Validate pluginData envelope (PluginId syntax), but treat contents as opaque
   let pluginData: Record<PluginId, unknown> | undefined;
   if (value.pluginData !== undefined) {
     if (!isRecord(value.pluginData)) {

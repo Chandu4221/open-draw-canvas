@@ -1,5 +1,5 @@
-// SetShapeLabel: sets or clears (null) the only human-authored stored field
-// (ADR-0002 D5). Inverse restores the previous label.
+// SetShapeLabel: sets or clears (null) the human-authored label field.
+// Inverse restores the previous label.
 import type { ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";
 import type { Document } from "../../document";

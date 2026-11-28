@@ -1,4 +1,4 @@
-// Rect shape module (ADR-0003 D1, R-012).
+// Rect shape module.
 import type { BoundingBox, CapabilityId, Point } from "@open-draw/contracts";
 import { CAPABILITIES, SHAPE_KINDS } from "@open-draw/contracts";
 

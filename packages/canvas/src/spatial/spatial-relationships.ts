@@ -1,5 +1,5 @@
-// Pure spatial relationship, alignment, relative geometry, and z-index extraction (R-008, R-016).
-// Zero mutations, zero external dependencies (R-002, R-021, ADR-0002 D4, ADR-0010).
+// Pure spatial relationship, alignment, relative geometry, and z-index extraction.
+// Zero mutations, zero external dependencies.
 import {
   isRootId,
   SPATIAL_SCOPES,

@@ -1,4 +1,4 @@
-// Custom shape extension contract and helpers (ADR-0003, R-005, R-006, R-008).
+// Custom shape extension contract and helpers.
 import {
   CAPABILITY_VALUES,
   isValidCustomShapeKind,

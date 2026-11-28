@@ -1,6 +1,5 @@
 // @open-draw/contracts — shared types, branded ids, and closed registries.
-// Zero dependencies, zero behavior beyond constants and boundary conversion
-// (R-006). Implements ADR-0002, ADR-0003, ADR-0004.
+// Zero dependencies, zero behavior beyond constants and boundary conversion.
 export * from "./bounding-box";
 export * from "./capabilities";
 export * from "./ids";

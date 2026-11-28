@@ -1,4 +1,4 @@
-// Gesture commit logic for standalone editor (R-004, R-008, R-018).
+// Gesture commit logic for standalone editor.
 // Translates pointer completion into typed document commands.
 import type { BoundingBox, Point, ShapeId } from "@open-draw/contracts";
 import {

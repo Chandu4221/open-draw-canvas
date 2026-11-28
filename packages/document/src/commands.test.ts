@@ -18,7 +18,7 @@ describe("document commands", () => {
     return createDocument([createRect(rectId, { x: 10, y: 10, width: 100, height: 50 })]);
   }
 
-  it("applies SetShapeStyle and inverts cleanly (F1)", () => {
+  it("applies SetShapeStyle and inverts cleanly", () => {
     const doc = createBaseDoc();
     const result = applyTransaction(
       doc,
@@ -43,7 +43,7 @@ describe("document commands", () => {
     expect(undone.document.shapes[rectId]?.strokeWidth).toBeUndefined();
   });
 
-  it("applies SetShapeStyle with fillStyle and inverts cleanly (R-005, R-016)", () => {
+  it("applies SetShapeStyle with fillStyle and inverts cleanly", () => {
     const doc = createBaseDoc();
     const result = applyTransaction(
       doc,
@@ -88,7 +88,7 @@ describe("document commands", () => {
     expect(clearResult.document.shapes[rectId]?.fillStyle).toBeUndefined();
   });
 
-  it("short-circuits and returns empty inverse when applySetShapeStyle encounters identical styles (P2)", () => {
+  it("short-circuits and returns empty inverse when applySetShapeStyle encounters identical styles", () => {
     const doc = createBaseDoc();
     const result1 = applySetShapeStyle(doc, {
       type: COMMANDS.setShapeStyle,
@@ -248,7 +248,7 @@ describe("document commands", () => {
     ).toThrow(DocumentError);
   });
 
-  describe("bounds clamping and save/load integrity (P0-1)", () => {
+  describe("bounds clamping and save/load integrity", () => {
     it("clamps MoveShapes so coordinates never exceed MAX_COORDINATE_BOUND", () => {
       const doc = createDocument([
         createRect(rectId, { x: 99_950, y: 99_950, width: 100, height: 100 }),
@@ -289,7 +289,7 @@ describe("document commands", () => {
     });
   });
 
-  describe("lossless undo inverses for point shapes (P0-2)", () => {
+  describe("lossless undo inverses for point shapes", () => {
     it("restores exact line start and end points without floating point drift or collapse", () => {
       const lineId = parseShapeId("line-1");
       const line = {

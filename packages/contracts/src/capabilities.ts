@@ -1,4 +1,4 @@
-// Shape capability registry (ADR-0003 D1, R-005, R-012).
+// Shape capability registry.
 // Instead of a monolithic god-interface, shape modules declare capabilities
 // from this closed registry. Internal canvas code checks capabilities (e.g.
 // hasCapability(shape, CAPABILITIES.movable)), keeping the core decoupled

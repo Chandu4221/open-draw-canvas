@@ -1,4 +1,4 @@
-// Pure gesture geometry (R-008): the draw and resize math, free functions
+// Pure gesture geometry: the draw and resize math, free functions
 // over plain data. All boxes are in world space; the shell converts to
 // parent-local before committing commands.
 import type { BoundingBox, Point } from "@open-draw/contracts";
@@ -49,7 +49,7 @@ function normalizeSpan(anchor: number, dragged: number): { min: number; size: nu
   };
 }
 
-// Resizes from a corner or edge handle (ADR-0006 Option A, Milestone 09).
+// Resizes from a corner or edge handle.
 // Bidirectional resize: dragging past the anchored edge flips the box
 // while preserving the anchor point as the opposite edge.
 export function resizeBox(original: BoundingBox, handle: HandleId, worldPoint: Point): BoundingBox {

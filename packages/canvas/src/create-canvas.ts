@@ -1,4 +1,4 @@
-// Canvas controller entry point (R-004, R-008, R-036, ADR-0003 D1).
+// Canvas controller entry point.
 // Encapsulates machine transition, camera transform, selection state,
 // shape-kind capabilities, and action dispatch.
 import type { BoundingBox, CapabilityId, Point, ShapeId } from "@open-draw/contracts";
@@ -133,7 +133,7 @@ export function createCanvas(options: CanvasOptions = {}): CanvasController {
 
   /**
    * Batches multiple synchronous controller operations, deferring and deduplicating
-   * emitted controller events until the outermost batch scope completes (R-018, ADR-0002 D8).
+   * emitted controller events until the outermost batch scope completes.
    * Nested calls increment the batch depth and do not flush prematurely.
    */
   const batch = (fn: () => void): void => {
@@ -192,7 +192,7 @@ export function createCanvas(options: CanvasOptions = {}): CanvasController {
       return true;
     }
 
-    // Canonical fallback when key order differed (ADR-0011)
+    // Canonical fallback when key order differed
     const aList = shapeListInOrder(a);
     const bList = shapeListInOrder(b);
     if (aList.length !== bList.length) return false;

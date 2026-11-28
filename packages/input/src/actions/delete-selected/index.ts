@@ -1,2 +1,2 @@
-// Delete selected shapes action (R-011, R-012).
+// Delete selected shapes action.
 export const DELETE_SELECTED = "delete-selected" as const;

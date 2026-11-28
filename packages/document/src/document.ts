@@ -1,4 +1,4 @@
-// The Document value and its validating constructor (ADR-0002 D1–D2). The tree
+// The Document value and its validating constructor. The tree
 // is derived, never stored twice; `createDocument` is the single place where
 // the structural invariants (parent chains, cycle check, container rules) are
 // enforced, so every document — parsed or built by commands — is valid.

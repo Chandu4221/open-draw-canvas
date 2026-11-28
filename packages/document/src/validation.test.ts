@@ -125,7 +125,7 @@ describe("parseDocument", () => {
     expect(document.shapes[parseShapeId("child-rect-1")]?.parentId).toBe("root-rect-1");
   });
 
-  describe("document depth limits (Ruling V1, Task S2)", () => {
+  describe("document depth limits", () => {
     function createNestedChain(depth: number): Shape[] {
       const shapes: Shape[] = [];
       const root = createGroup(parseShapeId("shape-1"), { x: 0, y: 0, width: 1000, height: 1000 });
@@ -146,7 +146,7 @@ describe("parseDocument", () => {
       return shapes;
     }
 
-    it("rejects a document nested one level over the maximum (257 levels) with documentDepthExceeded (Ruling V1, Task S2)", () => {
+    it("rejects a document nested one level over the maximum (257 levels) with documentDepthExceeded", () => {
       const chain = createNestedChain(257);
       const input = serialize(chain);
       let thrownError: unknown;
@@ -204,7 +204,7 @@ describe("parseDocument", () => {
     });
   });
 
-  describe("shape colors and stroke width validation (F1, R-006)", () => {
+  describe("shape colors and stroke width validation", () => {
     it("parses valid hex colors and positive strokeWidth", () => {
       const shapeWithStyle = createRect(
         parseShapeId("rect-styled"),
@@ -315,7 +315,7 @@ describe("parseDocument", () => {
     });
   });
 
-  describe("coordinate and dimension bounds validation (R-006, ADR-0002)", () => {
+  describe("coordinate and dimension bounds validation", () => {
     it("rejects shapes with coordinates or dimensions exceeding MAX_COORDINATE_BOUND (100,000)", () => {
       const rectDirect = createRect(
         parseShapeId("rect-direct"),
@@ -336,7 +336,7 @@ describe("parseDocument", () => {
     });
   });
 
-  describe("fillStyle validation (R-005, R-006)", () => {
+  describe("fillStyle validation", () => {
     it("accepts valid fillStyle values and rejects invalid values", () => {
       const validDoc = serialize([
         rootGroup,
@@ -362,7 +362,7 @@ describe("parseDocument", () => {
     });
   });
 
-  describe("document envelope limits (P0-3)", () => {
+  describe("document envelope limits", () => {
     it("rejects documents with shapes exceeding MAX_DOCUMENT_SHAPE_COUNT", () => {
       const hostileShapes: Record<string, unknown> = {};
       for (let i = 0; i <= 10_000; i += 1) {
@@ -398,7 +398,7 @@ describe("parseDocument", () => {
     });
   });
 
-  describe("prototype pollution guards (P2-10)", () => {
+  describe("prototype pollution guards", () => {
     it("rejects __proto__ and constructor property injection in meta", () => {
       const hostileMeta = JSON.parse('{"__proto__":{"polluted":true}}');
       const hostileDoc = {

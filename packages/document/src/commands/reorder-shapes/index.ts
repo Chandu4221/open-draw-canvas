@@ -1,4 +1,4 @@
-// ReorderShapes: reorders sibling shapes in z-order (map iteration order, R-016, R-018).
+// ReorderShapes: reorders sibling shapes in z-order (map iteration order).
 // Produces an exact lossless inverse using setOrder.
 import type { ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";

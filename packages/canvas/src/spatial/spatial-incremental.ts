@@ -1,4 +1,4 @@
-// Incremental update mechanics for 2D STR R-Tree (R-002, R-008, R-010, R-016, ADR-0011).
+// Incremental update mechanics for 2D STR R-Tree.
 // Provides sub-millisecond leaf mutation and ancestor box updates without full tree rebuilds.
 import { SHAPE_KINDS, type BoundingBox, type ShapeId } from "@open-draw/contracts";
 import { absoluteBoundingBox, isCustomShape, subtreeOf, type Document } from "@open-draw/document";
@@ -171,7 +171,7 @@ export function findIncrementalSpatialChanges(
   const prevKeys = Object.keys(prevShapes);
   const nextKeys = Object.keys(nextShapes);
   if (prevKeys.length !== nextKeys.length) return null;
-  // Sibling stacking order is derived from map insertion order (ADR-0002 D6).
+  // Sibling stacking order is derived from map insertion order.
   // Any key order divergence represents a z-order permutation requiring full rebuild.
   for (let i = 0; i < prevKeys.length; i += 1) {
     if (prevKeys[i] !== nextKeys[i]) return null;

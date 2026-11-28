@@ -1,4 +1,4 @@
-// SetShapePluginData: sets or clears (null) namespaced plugin data on a shape (R-044, ADR-0003 D4).
+// SetShapePluginData: sets or clears (null) namespaced plugin data on a shape.
 // Inverse restores the previous plugin data value.
 import { parsePluginId, type PluginId, type ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";

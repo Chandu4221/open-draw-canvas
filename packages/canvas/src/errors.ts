@@ -1,4 +1,4 @@
-// Typed canvas errors (R-005, R-006: fail loudly with typed errors).
+// Typed canvas errors: fail loudly with typed errors.
 export const CANVAS_ERRORS = {
   duplicateRegistration: "duplicate-registration",
   invalidCapability: "invalid-capability",

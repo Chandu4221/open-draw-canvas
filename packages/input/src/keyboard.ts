@@ -1,4 +1,4 @@
-// Minimal, framework-free keyboard event descriptor and binding tables (R-008, R-011).
+// Minimal, framework-free keyboard event descriptor and binding tables.
 // Contains zero DOM types.
 import { ACTIONS, type ActionId } from "./actions";
 

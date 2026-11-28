@@ -1,5 +1,5 @@
-// Camera as a transform, never geometry (R-017): pan/zoom never rewrites
-// shape coordinates. All functions pure (R-008).
+// Camera as a transform, never geometry: pan/zoom never rewrites
+// shape coordinates. All functions pure.
 import type { BoundingBox, Point } from "@open-draw/contracts";
 
 export interface Camera {

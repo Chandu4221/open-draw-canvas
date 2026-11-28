@@ -1,4 +1,4 @@
-// Closed registry of interaction states (R-009/R-012): one item = one folder
+// Closed registry of interaction states: one item = one folder
 // = one index.ts, always. This file is the registry index.
 import { DRAWING_SHAPE } from "./drawing-shape";
 import { DRAGGING_SHAPE } from "./dragging-shape";

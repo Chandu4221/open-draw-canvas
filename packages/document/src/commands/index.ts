@@ -1,4 +1,4 @@
-// Command registry index (uniform registry-folder layout, R-011/R-012).
+// Command registry index.
 import type { Document } from "../document";
 import type { CreateShape } from "./create-shape";
 import type { DeleteShape } from "./delete-shape";

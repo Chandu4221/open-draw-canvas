@@ -1,4 +1,4 @@
-// Cursor style resolution for tools and interaction affordances (R-008, R-011).
+// Cursor style resolution for tools and interaction affordances.
 import type { HandleId } from "./handles";
 import { TOOLS, type ToolId } from "./tools";
 

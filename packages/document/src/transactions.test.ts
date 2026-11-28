@@ -225,7 +225,7 @@ describe("applyTransaction", () => {
     expect(duration).toBeLessThan(250);
   });
 
-  it("returns an empty inverse and preserves shape instances when applying no-op commands (R-018)", () => {
+  it("returns an empty inverse and preserves shape instances when applying no-op commands", () => {
     const groupId = parseShapeId("group-1");
     const rectId = parseShapeId("rect-1");
     const doc = createDocument([
@@ -247,7 +247,7 @@ describe("applyTransaction", () => {
     expect(result.document.shapes[rectId]).toBe(doc.shapes[rectId]);
   });
 
-  it("short-circuits no-op mutations for reparent, label, and style (R-018)", () => {
+  it("short-circuits no-op mutations for reparent, label, and style", () => {
     const groupId = parseShapeId("group-meta");
     const rectId = parseShapeId("rect-meta");
     const groupShape = createGroup(groupId, { x: 0, y: 0, width: 600, height: 600 });

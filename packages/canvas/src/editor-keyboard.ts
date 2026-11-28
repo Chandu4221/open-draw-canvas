@@ -1,4 +1,4 @@
-// Keyboard shortcut interaction handlers for standalone editor (R-008, R-010, R-018).
+// Keyboard shortcut interaction handlers for standalone editor.
 import {
   MAX_COORDINATE_BOUND,
   MAX_PASTE_SHAPE_COUNT,

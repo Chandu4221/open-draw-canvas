@@ -19,9 +19,9 @@ for (const pkg of fs.readdirSync(packagesDir)) {
     const expected = `@open-draw/${pkg}`;
     check(
       pkgJson.name === expected,
-      `package.json in packages/${pkg} has name "${pkgJson.name}", expected "${expected}" (R-014)`,
+      `package.json in packages/${pkg} has name "${pkgJson.name}", expected "${expected}"`,
     );
-    check(/^[a-z0-9-]+$/.test(pkg), `package folder "packages/${pkg}" must be kebab-case (R-014)`);
+    check(/^[a-z0-9-]+$/.test(pkg), `package folder "packages/${pkg}" must be kebab-case`);
   }
 }
 
@@ -40,11 +40,11 @@ function checkDir(dir) {
     const relPath = path.relative(process.cwd(), fullPath);
 
     if (entry.isDirectory()) {
-      check(/^[a-z0-9-]+$/.test(entry.name), `directory "${relPath}" must be kebab-case (R-014)`);
+      check(/^[a-z0-9-]+$/.test(entry.name), `directory "${relPath}" must be kebab-case`);
       checkDir(fullPath);
     } else if (entry.isFile()) {
       const baseName = entry.name.replace(/(\.[a-zA-Z0-9]+)+$/, "");
-      check(/^[a-z0-9-]+$/.test(baseName), `file "${relPath}" must be kebab-case (R-014)`);
+      check(/^[a-z0-9-]+$/.test(baseName), `file "${relPath}" must be kebab-case`);
     }
   }
 }
@@ -52,8 +52,8 @@ function checkDir(dir) {
 checkDir(packagesDir);
 
 if (errors > 0) {
-  console.error(`\nx ${errors} naming violations found (R-014).`);
+  console.error(`\nx ${errors} naming violations found.`);
   process.exit(1);
 } else {
-  console.log("✔ all packages, files, and directories adhere to R-014 naming conventions.");
+  console.log("✔ all packages, files, and directories adhere to kebab-case naming conventions.");
 }

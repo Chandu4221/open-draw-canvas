@@ -129,15 +129,15 @@ describe("SetShapePluginData command", () => {
     ]);
   });
 
-  it("preserves other meta fields (order, hiddenOn, etc.) untouched", () => {
+  it("preserves other meta fields (custom properties, tags, etc.) untouched", () => {
     const rect = createRect(
       shapeId,
       { x: 0, y: 0, width: 50, height: 50 },
       {
         parentId: ROOT_ID,
         meta: {
-          order: { desktop: 5 },
-          hiddenOn: ["mobile"],
+          customTag: "user-defined",
+          priority: 5,
         },
       },
     );
@@ -151,8 +151,8 @@ describe("SetShapePluginData command", () => {
     });
 
     const shape = result.document.shapes[shapeId]!;
-    expect(shape.meta.order).toEqual({ desktop: 5 });
-    expect(shape.meta.hiddenOn).toEqual(["mobile"]);
+    expect(shape.meta.customTag).toBe("user-defined");
+    expect(shape.meta.priority).toBe(5);
     expect(shape.meta.pluginData?.[pluginA]).toEqual({ key: "val" });
   });
 

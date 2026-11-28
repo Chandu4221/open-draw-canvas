@@ -1,4 +1,4 @@
-// Tests for pure spatial relationships, alignment, relative geometry, and z-index metrics (R-015, R-016).
+// Tests for pure spatial relationships, alignment, relative geometry, and z-index metrics.
 import { describe, expect, it } from "vitest";
 import { parseShapeId } from "@open-draw/contracts";
 import { createDocument, createRect, createEllipse, createText } from "@open-draw/document";

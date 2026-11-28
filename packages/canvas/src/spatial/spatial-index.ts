@@ -1,4 +1,4 @@
-// Pure 2D STR (Sort-Tile-Recursive) R-Tree spatial index (R-002, R-008, R-010, R-016, ADR-0011).
+// Pure 2D STR (Sort-Tile-Recursive) R-Tree spatial index.
 // Provides O(log N + K) broad-phase spatial point and box queries over document bounding boxes.
 import { ROOT_ID, type BoundingBox, type Point, type ShapeId } from "@open-draw/contracts";
 import { absoluteBoundingBox, shapeListInOrder, type Document } from "@open-draw/document";

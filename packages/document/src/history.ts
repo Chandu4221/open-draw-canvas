@@ -1,6 +1,6 @@
-// History as an inverse stack (R-018, ADR-0002 D8): push the inverse batch
+// History as an inverse stack: push the inverse batch
 // after every transaction; undo applies it, redo applies the undo's inverse.
-// Pure data in, pure data out (R-008).
+// Pure data in, pure data out.
 import { MAX_HISTORY_DEPTH } from "@open-draw/contracts";
 import type { Command } from "./commands";
 import type { Document } from "./document";

@@ -1,6 +1,6 @@
-// The shape union and validating constructors (ADR-0002 D3–D7, ADR-0003 D1–D5).
+// The shape union and validating constructors.
 // Invariants live in types; constructors validate at the boundary and internal
-// code trusts the result (R-006, R-008).
+// code trusts the result.
 import type {
   BoundingBox,
   CustomShapeKind,
@@ -14,7 +14,7 @@ import { ROOT_ID, SHAPE_KINDS, SHAPE_KIND_VALUES, isRootId } from "@open-draw/co
 import { DocumentError } from "./errors";
 import { parseColor, parseFillStyle, parseStrokeWidth } from "./style-validation";
 
-// `pluginData`: opaque forward-compatibility namespace (R-044, ADR-0003 D4).
+// `pluginData`: opaque namespace for domain plugins.
 export interface ShapeMeta {
   readonly pluginData?: Readonly<Record<PluginId, unknown>>;
   readonly [key: string]: unknown;

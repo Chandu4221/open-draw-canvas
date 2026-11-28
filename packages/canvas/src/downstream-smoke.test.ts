@@ -100,12 +100,12 @@ class MockDomNode {
   }
 }
 
-describe("Downstream Package Packaging & Surface (ADR-0008, R-002, R-004)", () => {
-  it("strictly enforces zero runtime dependencies in package.json (R-002)", () => {
+describe("Downstream Package Packaging & Surface", () => {
+  it("strictly enforces zero runtime dependencies in package.json", () => {
     expect(packageJson.dependencies).toEqual({});
   });
 
-  it("exports package entry points pointing to built dist artifacts (ADR-0008 D5)", () => {
+  it("exports package entry points pointing to built dist artifacts", () => {
     expect(packageJson.main).toBe("./dist/index.cjs");
     expect(packageJson.module).toBe("./dist/index.js");
     expect(packageJson.types).toBe("./dist/index.d.ts");
@@ -126,7 +126,7 @@ describe("Downstream Package Packaging & Surface (ADR-0008, R-002, R-004)", () =
     });
   });
 
-  it("verifies built bundle exports and runs headless canvas workflow (ADR-0008 D1)", () => {
+  it("verifies built bundle exports and runs headless canvas workflow", () => {
     expect(CANVAS_VERSION).toBe(packageJson.version);
 
     const canvas = createCanvas();
@@ -148,7 +148,7 @@ describe("Downstream Package Packaging & Surface (ADR-0008, R-002, R-004)", () =
     expect(parsed.shapes[rectId]?.boundingBox).toEqual({ x: 20, y: 30, width: 120, height: 80 });
   });
 
-  it("verifies built bundle initializes Editor, inserts rect, and serializes document (ADR-0008 D1, R-016)", () => {
+  it("verifies built bundle initializes Editor, inserts rect, and serializes document", () => {
     const origDoc = (globalThis as unknown as { document?: unknown }).document;
     const origWin = (globalThis as unknown as { window?: unknown }).window;
 

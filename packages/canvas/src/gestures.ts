@@ -1,4 +1,4 @@
-// Closed registry of canvas gesture kinds (R-005, R-009).
+// Closed registry of canvas gesture kinds.
 export const GESTURE_KINDS = {
   move: "move",
   draw: "draw",

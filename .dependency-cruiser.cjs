@@ -53,7 +53,7 @@ module.exports = {
       name: "canvas-boundary",
       severity: "error",
       comment:
-        "@open-draw/canvas may only depend on contracts, document, input, shapes, renderer-svg (ADR-0008)",
+        "@open-draw/canvas may only depend on contracts, document, input, shapes, renderer-svg",
       from: { path: "^packages/canvas/" },
       to: {
         path: "^packages/(?!canvas/|contracts/|document/|input/|shapes/|renderer-svg/)|^@open-draw/(?!contracts$|document$|input$|shapes$|renderer-svg$)",

@@ -1,4 +1,4 @@
-// Pure SVG export derivation for standalone editor (R-008, R-016, M2).
+// Pure SVG export derivation for standalone editor.
 // Produces standalone valid SVG without editor chrome, handles, or overlays.
 import { absoluteBoundingBox, type Document } from "@open-draw/document";
 import { documentToSvg, type ShapeSvgRenderer } from "@open-draw/renderer-svg";

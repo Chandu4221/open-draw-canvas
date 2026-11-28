@@ -1,8 +1,8 @@
-// Style rendering contracts (ADR-0005 D3, D4).
-// Pure data types and registries, zero dependencies (R-002, R-005, R-021).
+// Style rendering contracts.
+// Pure data types and registries, zero dependencies.
 
 /**
- * Closed registry of shape fill styles (R-005, R-007).
+ * Closed registry of shape fill styles.
  */
 export const FILL_STYLES = {
   none: "none",
@@ -24,7 +24,7 @@ export interface StyleRenderContext {
 }
 
 /**
- * Pure function rendering a shape (R-008, R-021).
+ * Pure function rendering a shape.
  */
 export type StyleShapeRenderer<TShape = unknown, TBox = unknown> = (
   shape: TShape,

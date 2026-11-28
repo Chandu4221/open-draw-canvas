@@ -1,4 +1,4 @@
-// CreateShape: inserts a fully-formed shape (ADR-0002 D8). The inverse of a
+// CreateShape: inserts a fully-formed shape. The inverse of a
 // create is a delete of the created id.
 import type { ShapeId } from "@open-draw/contracts";
 import type { Command, CommandResult } from "..";

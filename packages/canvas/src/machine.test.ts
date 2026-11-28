@@ -1,5 +1,5 @@
-// Interaction machine behavior (R-009/R-015). Ids are branded types — use
-// parseShapeId at the boundary (R-006), never bare literals.
+// Interaction machine behavior tests. Ids are branded types — use
+// parseShapeId at the boundary, never bare literals.
 import { describe, expect, it } from "vitest";
 import { parseShapeId } from "@open-draw/contracts";
 import { CANVAS_EVENTS } from "./events";

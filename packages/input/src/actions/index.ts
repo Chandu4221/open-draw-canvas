@@ -1,4 +1,4 @@
-// Closed registry of named interaction actions (R-005, R-011, R-012).
+// Closed registry of named interaction actions.
 // Action IDs are kebab-case string values; the type derives from the value union.
 import { CANCEL } from "./cancel";
 import { COPY } from "./copy";

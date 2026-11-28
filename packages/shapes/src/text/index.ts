@@ -1,4 +1,4 @@
-// Text shape module (ADR-0003 D1, ADR-0006, R-012).
+// Text shape module.
 import type { BoundingBox, CapabilityId, Point } from "@open-draw/contracts";
 import { CAPABILITIES, SHAPE_KINDS } from "@open-draw/contracts";
 

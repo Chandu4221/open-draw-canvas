@@ -1,7 +1,6 @@
-// SVG rendering of the canonical document (R-016: SVG is a rendering result,
-// never truth; R-020: the renderer never holds canonical state; ADR-0003 D3).
-// Pure Document → string (R-008). Presentation constants are registry data, not
-// stringly internals (R-005).
+// SVG rendering of the canonical document: SVG is a rendering result,
+// never truth; the renderer never holds canonical state.
+// Pure Document → string. Presentation constants are registry data.
 import type { BoundingBox, BuiltinShapeKind, ShapeId } from "@open-draw/contracts";
 import { isRootId, SHAPE_KINDS, SHAPE_KIND_LABELS } from "@open-draw/contracts";
 import {
@@ -135,7 +134,7 @@ export function shapeToSvg(shape: Shape, box: BoundingBox, options?: RenderOptio
     rendered = fallbackShapeToSvg(shape, box);
   }
 
-  // Visible text on shapes (F2, ADR-0006 Option A / shape.content)
+  // Visible text on shapes (shape.content)
   if (shape.content !== undefined && shape.content !== null && shape.content.trim().length > 0) {
     const prefix = options?.instanceId ? `${escapeXml(options.instanceId)}-` : "";
     const clipId = `clip-${prefix}${escapeXml(shape.id)}`;
@@ -187,7 +186,7 @@ export function renderSingleShapeSvg(
 }
 
 // The whole document in pre-order walk order (structural order).
-// Fallback emission surfaces via the pure options callback without singletons (R-008, ADR-0003 D3).
+// Fallback emission surfaces via the pure options callback without singletons.
 export function documentToSvg(document: Document, options?: RenderOptions): string {
   const ordered = shapeListInOrder(document);
   const shapes =

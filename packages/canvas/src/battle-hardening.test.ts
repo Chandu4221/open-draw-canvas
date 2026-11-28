@@ -1,4 +1,4 @@
-// Battle hardening tests for edge cases (R-004, R-006, R-008, R-010, R-015, R-016, R-039, ADR-0008, ADR-0011).
+// Battle hardening tests for edge cases.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   MAX_COORDINATE_BOUND,
@@ -116,7 +116,7 @@ class MockDomNode {
   }
 }
 
-describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
+describe("Battle Hardening", () => {
   let container: MockDomNode;
   let editor: Editor | null = null;
   let originalDocument: unknown;
@@ -288,7 +288,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
     expect(ancestors[0]!.id).toBe(currentParentB);
     expect(ancestors[ancestors.length - 1]!.id).toBe(parseShapeId("container-b-1"));
 
-    // 3. Document depth limit enforcement (MAX_DOCUMENT_DEPTH = 256, R-006)
+    // 3. Document depth limit enforcement (MAX_DOCUMENT_DEPTH = 256)
     const hostileShapes: Record<string, unknown> = {};
     let parentPtr: string = ROOT_ID;
     for (let i = 1; i <= MAX_DOCUMENT_DEPTH + 5; i++) {
@@ -311,7 +311,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
   });
 
   // Battle Condition 3: Multi-user shape collision: two shapes overlapping exactly
-  it("resolves exact shape collisions deterministically by document stacking order (ADR-0011, R-016)", () => {
+  it("resolves exact shape collisions deterministically by document stacking order", () => {
     const identicalBox: BoundingBox = { x: 100, y: 100, width: 200, height: 150 };
     const rectUnderId = parseShapeId("rect-under");
     const rectOverId = parseShapeId("rect-over");
@@ -341,7 +341,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
   });
 
   // Battle Condition 4: Zero-size shapes: drag-creating a rect of 0x0 or 1x1
-  it("collapses zero-size drag creation without creating ghost shapes and enforces minimum dimensions (R-039)", () => {
+  it("collapses zero-size drag creation without creating ghost shapes and enforces minimum dimensions", () => {
     editor = createEditor(container as unknown as HTMLElement);
     editor.setTool(TOOLS.drawRect);
 
@@ -401,8 +401,8 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
     expect(collapsedByResize.height).toBeGreaterThanOrEqual(MIN_SHAPE_SIZE);
   });
 
-  describe("multi-editor isolation and FSM hardening (P1-4, P1-8)", () => {
-    it("isolates instanceId across editor instances (P1-4)", () => {
+  describe("multi-editor isolation and FSM hardening", () => {
+    it("isolates instanceId across editor instances", () => {
       const ed1 = createEditor(container as unknown as HTMLElement, { instanceId: "ed-1" });
       const ed2 = createEditor(container as unknown as HTMLElement, { instanceId: "ed-2" });
       expect(ed1.canvas.getInstanceId()).toBe("ed-1");
@@ -411,7 +411,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed2.destroy();
     });
 
-    it("wires instanceId into SVG rendering to prevent defs/clipPath collision (P1-4)", () => {
+    it("wires instanceId into SVG rendering to prevent defs/clipPath collision", () => {
       const ed1 = createEditor(container as unknown as HTMLElement, {
         instanceId: "editor-alpha",
       });
@@ -427,7 +427,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed1.destroy();
     });
 
-    it("FSM returns previous state on unrecognized events instead of undefined (P1-8)", () => {
+    it("FSM returns previous state on unrecognized events instead of undefined", () => {
       const state = INITIAL_MACHINE_STATE;
       const invalidEvent = { type: "unknownCustomEvent" } as unknown as Parameters<
         typeof transition
@@ -437,7 +437,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       expect(next).toEqual(state);
     });
 
-    it("enforces capability restrictions: non-movable shapes cannot be dragged (P1-5)", () => {
+    it("enforces capability restrictions: non-movable shapes cannot be dragged", () => {
       const ed = createEditor(container as unknown as HTMLElement);
       ed.registerCustomShape({
         kind: parseCustomShapeKind("custom:fixed"),
@@ -558,7 +558,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed.destroy();
     });
 
-    it("handles long-stroke pen gesture: >2000 points does not crash on commit and respects envelope limit (P0-3 regression fix)", () => {
+    it("handles long-stroke pen gesture: >2000 points does not crash on commit and respects envelope limit", () => {
       const ed = createEditor(container as unknown as HTMLElement);
       ed.setTool(TOOLS.drawPenPath);
 
@@ -603,7 +603,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed.destroy();
     });
 
-    it("provides safe multi-editor defaults without manual options (P1-4)", () => {
+    it("provides safe multi-editor defaults without manual options", () => {
       const c1 = new MockDomNode("div") as unknown as HTMLElement;
       const c2 = new MockDomNode("div") as unknown as HTMLElement;
       const ed1 = createEditor(c1);
@@ -650,7 +650,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed2.destroy();
     });
 
-    it("does not paste stale in-memory shapes when system clipboard contains non-OpenDraw text (P1-8)", async () => {
+    it("does not paste stale in-memory shapes when system clipboard contains non-OpenDraw text", async () => {
       let clipboardText = "";
       const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
       Object.defineProperty(globalThis, "navigator", {
@@ -719,7 +719,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       }
     });
 
-    it("clamps shapes drawn beyond MAX_COORDINATE_BOUND without throwing (P1-1)", () => {
+    it("clamps shapes drawn beyond MAX_COORDINATE_BOUND without throwing", () => {
       const ed = createEditor(container as unknown as HTMLElement);
       ed.setTool(TOOLS.drawRect);
 
@@ -759,7 +759,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed.destroy();
     });
 
-    it("routes execution errors to onError callback without crashing (P1-2)", () => {
+    it("routes execution errors to onError callback without crashing", () => {
       const errors: unknown[] = [];
       const ed = createEditor(container as unknown as HTMLElement, {
         onError: (err) => {
@@ -780,7 +780,7 @@ describe("Battle Hardening (ADR-0008, ADR-0011, R-006, R-016, R-039)", () => {
       ed.destroy();
     });
 
-    it("makes select(badId) a no-op that preserves existing selection (P1-8)", () => {
+    it("makes select(badId) a no-op that preserves existing selection", () => {
       const rect = createRect(parseShapeId("rect-valid"), {
         x: 0,
         y: 0,

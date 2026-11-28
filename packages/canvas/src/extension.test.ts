@@ -105,7 +105,7 @@ class MockDomNode {
   }
 }
 
-describe("CustomShapeExtension (ADR-0003, R-006, R-008)", () => {
+describe("CustomShapeExtension", () => {
   let container: MockDomNode;
   let editor: Editor | null = null;
   let origDoc: unknown;
@@ -162,7 +162,7 @@ describe("CustomShapeExtension (ADR-0003, R-006, R-008)", () => {
       `<polygon class="custom-star" points="${box.x + box.width / 2},${box.y} ${box.x + box.width},${box.y + box.height} ${box.x},${box.y + box.height}" fill="#ffd700" />`,
   };
 
-  it("validates custom shape extension contract and rejects malformed registrations (R-006)", () => {
+  it("validates custom shape extension contract and rejects malformed registrations", () => {
     expect(() => validateCustomShapeExtension(starExtension)).not.toThrow();
 
     // Invalid non-namespaced kind
@@ -230,7 +230,7 @@ describe("CustomShapeExtension (ADR-0003, R-006, R-008)", () => {
 
     const docScene = (editor.svg as unknown as MockDomNode).querySelector(".od-document-scene");
     expect(docScene).not.toBeNull();
-    // Initially renders fallback placeholder per ADR-0003 D3
+    // Initially renders fallback placeholder
     expect(docScene!.innerHTML).toContain("[vendor:star]");
     expect(docScene!.innerHTML).not.toContain("custom-star");
 
@@ -452,7 +452,7 @@ describe("CustomShapeExtension (ADR-0003, R-006, R-008)", () => {
     editor2.destroy();
   });
 
-  it("fails loudly when custom shape data is invalid or missing required fields (R-006)", () => {
+  it("fails loudly when custom shape data is invalid or missing required fields", () => {
     const strictKind = parseCustomShapeKind("vendor:strict-widget");
     const strictExtension: CustomShapeExtension = {
       kind: strictKind,

@@ -1,4 +1,4 @@
-// Canvas controller behavior (R-004, R-015, ADR-0003).
+// Canvas controller behavior.
 import { describe, expect, it } from "vitest";
 import { CAPABILITIES, type CapabilityId, parseShapeId, SHAPE_KINDS } from "@open-draw/contracts";
 import { createDocument, createGroup, createRect } from "@open-draw/document";
@@ -47,7 +47,7 @@ describe("createCanvas", () => {
     expect(canvas.getSelectedIds()).toEqual([id1]);
   });
 
-  it("supports multi-selection with selectMany and toggleSelection (F3, ADR-0006 Option A)", () => {
+  it("supports multi-selection with selectMany and toggleSelection", () => {
     const canvas = createCanvas();
     const id1 = parseShapeId("shape-1");
     const id2 = parseShapeId("shape-2");
@@ -77,7 +77,7 @@ describe("createCanvas", () => {
     expect(canvas.resolveAction({ code: "KeyZ", ctrlKey: true })).toBe("undo");
   });
 
-  it("manages shape kind registrations and capability queries (ADR-0003 D1)", () => {
+  it("manages shape kind registrations and capability queries", () => {
     const canvas = createCanvas();
     expect(canvas.hasCapability("custom:star", CAPABILITIES.movable)).toBe(false);
 
@@ -154,7 +154,7 @@ describe("createCanvas", () => {
     expect(TOOLS.drawText).toBe("draw-text");
   });
 
-  it("registers built-in shape kinds by default when options.shapeKinds is omitted (ADR-0008 D4)", () => {
+  it("registers built-in shape kinds by default when options.shapeKinds is omitted", () => {
     const canvas = createCanvas();
     expect(canvas.hasCapability(SHAPE_KINDS.group, CAPABILITIES.container)).toBe(true);
     expect(canvas.hasCapability(SHAPE_KINDS.group, CAPABILITIES.movable)).toBe(true);
@@ -167,7 +167,7 @@ describe("createCanvas", () => {
     expect(canvas.hasCapability(SHAPE_KINDS.text, CAPABILITIES.textLabel)).toBe(true);
   });
 
-  it("hit-tests built-in shapes out of the box without manual registration (ADR-0008 D4)", () => {
+  it("hit-tests built-in shapes out of the box without manual registration", () => {
     const canvas = createCanvas();
     const groupId = parseShapeId("group-1");
     const rectId = parseShapeId("rect-1");
@@ -181,7 +181,7 @@ describe("createCanvas", () => {
     expect(canvas.pickShape(doc, { x: 600, y: 600 })).toBeNull();
   });
 
-  it("emits selectionChanged on select, selectMany, and clearSelection (R-019)", () => {
+  it("emits selectionChanged on select, selectMany, and clearSelection", () => {
     const canvas = createCanvas();
     let calls = 0;
     const unsubscribe = canvas.subscribe(CONTROLLER_EVENTS.selectionChanged, () => {
@@ -200,7 +200,7 @@ describe("createCanvas", () => {
     expect(calls).toBe(2);
   });
 
-  it("supports documentChanged and historyChanged events (R-019)", () => {
+  it("supports documentChanged and historyChanged events", () => {
     const canvas = createCanvas();
     let docCalls = 0;
     let historyCalls = 0;
@@ -221,7 +221,7 @@ describe("createCanvas", () => {
     expect(historyCalls).toBe(1);
   });
 
-  it("resolves selection drill-down through controller (Idea 5, Milestone 09)", () => {
+  it("resolves selection drill-down through controller", () => {
     const canvas = createCanvas();
     const groupId = parseShapeId("group-1");
     const rectId = parseShapeId("rect-1");
@@ -235,7 +235,7 @@ describe("createCanvas", () => {
     expect(canvas.resolveSelectionDrillDown(doc, rectId, true)).toBe(rectId);
   });
 
-  it("emits cameraChanged event when camera is modified (R-019)", () => {
+  it("emits cameraChanged event when camera is modified", () => {
     const canvas = createCanvas();
     let calls = 0;
     canvas.subscribe(CONTROLLER_EVENTS.cameraChanged, () => {
@@ -249,7 +249,7 @@ describe("createCanvas", () => {
     expect(calls).toBe(3);
   });
 
-  it("caches spatial index for same document and re-indexes on new document (ADR-0011)", () => {
+  it("caches spatial index for same document and re-indexes on new document", () => {
     const canvas = createCanvas();
     const groupId = parseShapeId("group-1");
     const rectId = parseShapeId("rect-1");
@@ -269,7 +269,7 @@ describe("createCanvas", () => {
     expect(index3.count).toBe(1);
   });
 
-  it("preserves cached spatial index when document changes only non-spatial properties (ADR-0011)", () => {
+  it("preserves cached spatial index when document changes only non-spatial properties", () => {
     const canvas = createCanvas();
     const groupId = parseShapeId("group-1");
     const rectId = parseShapeId("rect-1");
@@ -293,7 +293,7 @@ describe("createCanvas", () => {
     expect(index2).toBe(index1);
   });
 
-  it("performs marquee box picking through spatial index via canvas.pickShapesInBox (ADR-0011)", () => {
+  it("performs marquee box picking through spatial index via canvas.pickShapesInBox", () => {
     const canvas = createCanvas();
     const groupId = parseShapeId("group-1");
     const rect1 = parseShapeId("rect-1");
@@ -308,7 +308,7 @@ describe("createCanvas", () => {
     expect(picked).toEqual([rect1]);
   });
 
-  it("defers event emission during nested batch scopes until outermost scope exits (R-018)", () => {
+  it("defers event emission during nested batch scopes until outermost scope exits", () => {
     const canvas = createCanvas();
     let docEvents = 0;
     let selEvents = 0;
@@ -337,7 +337,7 @@ describe("createCanvas", () => {
     expect(selEvents).toBe(1);
   });
 
-  it("supports explicit invalidateSpatialIndex on CanvasController (ADR-0011)", () => {
+  it("supports explicit invalidateSpatialIndex on CanvasController", () => {
     const canvas = createCanvas();
     const groupId = parseShapeId("group-1");
     const rectId = parseShapeId("rect-1");

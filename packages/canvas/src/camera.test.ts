@@ -1,4 +1,4 @@
-// Camera behavior (R-015: describe = subject, it = behavior).
+// Camera behavior tests.
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CAMERA,
@@ -56,7 +56,7 @@ describe("camera", () => {
     expect(canvas.getCamera()).toEqual({ x: 0, y: 0, zoom: 1 });
   });
 
-  it("computes the world-space viewport bounding box accurately (Pillar 1, ADR-0011)", () => {
+  it("computes the world-space viewport bounding box accurately", () => {
     // Zoom 1, at (0, 0)
     const box1 = cameraToViewportBox(DEFAULT_CAMERA, 800, 600);
     expect(box1).toEqual({ x: 0, y: 0, width: 800, height: 600 });

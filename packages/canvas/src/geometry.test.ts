@@ -1,6 +1,4 @@
-// Gesture geometry behavior (R-015). These exist specifically because the
-// adversarial review caught inverted anchor math that no test would have
-// caught otherwise (R-043).
+// Gesture geometry behavior tests. Verifies inverted anchor math and bounds.
 import { describe, expect, it } from "vitest";
 import { HANDLES } from "./handles";
 import {

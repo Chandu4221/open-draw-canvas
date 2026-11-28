@@ -1,5 +1,5 @@
 // Pure value types and contracts for spatial relationships, alignment,
-// relative parent geometry, and z-index metrics (R-005, R-007, R-008, R-039).
+// relative parent geometry, and z-index metrics.
 import type { ShapeId } from "./ids";
 
 export const SPATIAL_SCOPES = {

@@ -1,4 +1,4 @@
-// Pure document serializer (R-008, R-014, R-041, R-044). Emits version-only
+// Pure document serializer. Emits version-only
 // schema without timestamps. Sibling z-order is preserved by maintaining map
 // iteration order. ROOT_ID is strictly excluded.
 import { SHAPE_KINDS, isRootId } from "@open-draw/contracts";

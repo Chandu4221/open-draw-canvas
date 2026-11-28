@@ -1,2 +1,2 @@
-// Copy selected shapes action (F5, R-011, R-012).
+// Copy selected shapes action.
 export const COPY = "copy" as const;
