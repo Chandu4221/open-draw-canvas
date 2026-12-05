@@ -3,7 +3,7 @@ import type { BoundingBox, Point, ShapeId } from "@open-draw/contracts";
 import { type ChildIndex, type Document, buildChildIndex, subtreeOf } from "@open-draw/document";
 import type { HandleId } from "./handles";
 import { HANDLES } from "./handles";
-import { resizeBox } from "./geometry";
+import { flipHandle, resizeBox } from "./geometry";
 import { querySpatialIndexBox, type SpatialIndex } from "./spatial/spatial-index";
 
 export const SNAP_AXES = {
@@ -272,8 +272,25 @@ export function resolvePointerSnap(ctx: PointerSnapContext): {
   }
 
   if (ctx.mode === "resize" && ctx.originalBox !== null && ctx.handleId !== null) {
+    const isLeft =
+      ctx.handleId === HANDLES.w || ctx.handleId === HANDLES.nw || ctx.handleId === HANDLES.sw;
+    const isRight =
+      ctx.handleId === HANDLES.e || ctx.handleId === HANDLES.ne || ctx.handleId === HANDLES.se;
+    const isTop =
+      ctx.handleId === HANDLES.n || ctx.handleId === HANDLES.nw || ctx.handleId === HANDLES.ne;
+    const isBottom =
+      ctx.handleId === HANDLES.s || ctx.handleId === HANDLES.sw || ctx.handleId === HANDLES.se;
+
+    const flippedX =
+      (isRight && ctx.rawWorld.x < ctx.originalBox.x) ||
+      (isLeft && ctx.rawWorld.x > ctx.originalBox.x + ctx.originalBox.width);
+    const flippedY =
+      (isBottom && ctx.rawWorld.y < ctx.originalBox.y) ||
+      (isTop && ctx.rawWorld.y > ctx.originalBox.y + ctx.originalBox.height);
+
+    const effectiveHandle = flipHandle(ctx.handleId, flippedX, flippedY);
     const candidateBox = resizeBox(ctx.originalBox, ctx.handleId, ctx.rawWorld);
-    const res = computeHandleSnap(candidateBox, ctx.handleId, targets, snapOpts);
+    const res = computeHandleSnap(candidateBox, effectiveHandle, targets, snapOpts);
     return {
       snappedWorld: { x: ctx.rawWorld.x + res.dx, y: ctx.rawWorld.y + res.dy },
       guides: res.guides,

@@ -1559,6 +1559,113 @@ describe("createEditor", () => {
     expect(docAfterMove.shapes[moving.id]!.boundingBox.x).toBe(102);
   });
 
+  it("snaps the dragged edge when resizing past the opposite edge (flipped resize)", () => {
+    const target = createRect(parseShapeId("rect-flip-target"), {
+      x: 50,
+      y: 100,
+      width: 40,
+      height: 100,
+    });
+    const resizing = createRect(parseShapeId("rect-flip-resize"), {
+      x: 200,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([target, resizing]),
+    });
+    editor.select(resizing.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // SE handle is at (300, 200)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 300,
+      clientY: 200,
+      preventDefault: () => {},
+    });
+
+    // Drag SE handle left past original left edge (200) to x=52 (within 2px of target left=50)
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 52, clientY: 200 });
+    expect(editor.canvas.getMachineState().stateId).toBe(STATES.resizingShape);
+
+    const overlayScene = mockSvg.querySelector<MockDomNode>(".od-overlay-scene");
+    expect(overlayScene!.innerHTML).toContain('<line x1="50"');
+
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 52, clientY: 200 });
+
+    const updated = editor.getDocument().shapes[resizing.id]!;
+    expect(updated.boundingBox.x).toBe(50);
+    expect(updated.boundingBox.width).toBe(150);
+  });
+
+  it("snaps the starting corner when drawing a new shape on pointerdown", () => {
+    const target = createRect(parseShapeId("rect-draw-target"), {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([target]),
+      tool: TOOLS.drawRect,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Pointer down at (102, 250) -> within 2px of target left edge (100)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 102,
+      clientY: 250,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 180, clientY: 350 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 180, clientY: 350 });
+
+    const created = Object.values(editor.getDocument().shapes).find((s) => s.id !== target.id)!;
+    expect(created).toBeDefined();
+    expect(created.boundingBox.x).toBe(100);
+    expect(created.boundingBox.width).toBe(80);
+  });
+
+  it("re-evaluates altKey snap bypass on pointerup even without a trailing pointermove", () => {
+    const target = createRect(parseShapeId("rect-alt-up-target"), {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    const moving = createRect(parseShapeId("rect-alt-up-moving"), {
+      x: 300,
+      y: 300,
+      width: 80,
+      height: 80,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([target, moving]),
+    });
+    editor.select(moving.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 310,
+      clientY: 310,
+      preventDefault: () => {},
+    });
+
+    // Move without Alt -> snaps candidate left (102) to 100
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 112, clientY: 310 });
+    // Release with Alt held -> should bypass snap and commit at 102
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 112, clientY: 310, altKey: true });
+
+    expect(editor.getDocument().shapes[moving.id]!.boundingBox.x).toBe(102);
+  });
+
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");

@@ -91,6 +91,47 @@ export function attachPointerListeners(
   let cachedChildIndex: ChildIndex | null = null;
   let touchTracker = createTouchTracker();
 
+  function isSnapDisabledForEvent(event: PointerEvent): boolean {
+    return (
+      event.altKey ||
+      ctx.snapConfig === false ||
+      (typeof ctx.snapConfig === "object" && ctx.snapConfig.enabled === false)
+    );
+  }
+
+  function computeSnapForPointer(
+    mode: "move" | "resize" | "draw",
+    rawWorld: Point,
+    originalBox: BoundingBox | null,
+    startWorld: Point,
+    handleId: ActiveGesture["handleId"],
+    shapeIds: readonly ShapeId[],
+  ) {
+    const rect = cachedRect ?? svg.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : 1000;
+    const height = rect.height > 0 ? rect.height : 800;
+    const viewportBox = cameraToViewportBox(canvas.getCamera(), width, height, 64);
+    const thresholdPx =
+      typeof ctx.snapConfig === "object" && ctx.snapConfig.thresholdPx !== undefined
+        ? ctx.snapConfig.thresholdPx
+        : undefined;
+    const currentDoc = getDoc();
+    return resolvePointerSnap({
+      mode,
+      rawWorld,
+      originalBox,
+      startWorld,
+      handleId,
+      movingShapeIds: shapeIds,
+      doc: currentDoc,
+      spatialIndex: canvas.getSpatialIndex(currentDoc),
+      viewportBox,
+      zoom: canvas.getCamera().zoom,
+      thresholdPx,
+      childIndex: cachedChildIndex ?? undefined,
+    });
+  }
+
   function screenPoint(event: MouseEvent | PointerEvent | WheelEvent): Point {
     const rect = cachedRect ?? svg.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -258,21 +299,34 @@ export function attachPointerListeners(
       }
     }
 
+    let effectiveStartWorld = world;
+    let initialSnapGuides = undefined;
+    if (
+      kind === GESTURE_KINDS.draw &&
+      tool !== TOOLS.drawPenPath &&
+      !isSnapDisabledForEvent(event)
+    ) {
+      const snapRes = computeSnapForPointer("draw", world, null, world, null, []);
+      effectiveStartWorld = snapRes.snappedWorld;
+      initialSnapGuides = snapRes.guides;
+    }
+
     setGesture({
       pointerId: event.pointerId,
       kind,
       startScreen: screen,
-      startWorld: world,
+      startWorld: effectiveStartWorld,
       shapeIds,
       handleId: state.activeHandleId,
       originalBox,
       parentHit: hit,
       targetShapeId: selectedId,
-      points: [world],
+      points: [effectiveStartWorld],
+      ...(initialSnapGuides !== undefined ? { snapGuides: initialSnapGuides } : {}),
     });
     hasPassedDragThreshold = false;
     lastScreen = screen;
-    setLastWorld(world);
+    setLastWorld(effectiveStartWorld);
     render();
   }
 
@@ -330,10 +384,7 @@ export function attachPointerListeners(
     let effectiveWorld = world;
     let snapGuides = gesture.snapGuides ?? [];
 
-    const isSnapDisabled =
-      event.altKey ||
-      ctx.snapConfig === false ||
-      (typeof ctx.snapConfig === "object" && ctx.snapConfig.enabled === false);
+    const isSnapDisabled = isSnapDisabledForEvent(event);
 
     const isSnappableGesture =
       gesture.kind === GESTURE_KINDS.move ||
@@ -347,29 +398,14 @@ export function attachPointerListeners(
           : gesture.kind === GESTURE_KINDS.draw
             ? "draw"
             : "move";
-      const rect = cachedRect ?? svg.getBoundingClientRect();
-      const width = rect.width > 0 ? rect.width : 1000;
-      const height = rect.height > 0 ? rect.height : 800;
-      const viewportBox = cameraToViewportBox(canvas.getCamera(), width, height, 64);
-      const thresholdPx =
-        typeof ctx.snapConfig === "object" && ctx.snapConfig.thresholdPx !== undefined
-          ? ctx.snapConfig.thresholdPx
-          : undefined;
-
-      const snapRes = resolvePointerSnap({
+      const snapRes = computeSnapForPointer(
         mode,
-        rawWorld: world,
-        originalBox: gesture.originalBox,
-        startWorld: gesture.startWorld,
-        handleId: gesture.handleId,
-        movingShapeIds: gesture.shapeIds,
-        doc: getDoc(),
-        spatialIndex: canvas.getSpatialIndex(getDoc()),
-        viewportBox,
-        zoom: canvas.getCamera().zoom,
-        thresholdPx,
-        childIndex: cachedChildIndex ?? undefined,
-      });
+        world,
+        gesture.originalBox,
+        gesture.startWorld,
+        gesture.handleId,
+        gesture.shapeIds,
+      );
       effectiveWorld = snapRes.snappedWorld;
       snapGuides = snapRes.guides;
     } else if (isSnapDisabled && snapGuides.length > 0) {
@@ -419,7 +455,27 @@ export function attachPointerListeners(
     const screen = screenPoint(event);
     const world = canvas.screenToWorld(screen);
     const before = canvas.getMachineState().stateId;
-    const commitWorld = gesture.snappedWorld ?? world;
+    const isSnappableGesture =
+      gesture.kind === GESTURE_KINDS.move ||
+      gesture.kind === GESTURE_KINDS.resize ||
+      (gesture.kind === GESTURE_KINDS.draw && tool !== TOOLS.drawPenPath);
+    let commitWorld = world;
+    if (hasPassedDragThreshold && isSnappableGesture && !isSnapDisabledForEvent(event)) {
+      const mode =
+        gesture.kind === GESTURE_KINDS.resize
+          ? "resize"
+          : gesture.kind === GESTURE_KINDS.draw
+            ? "draw"
+            : "move";
+      commitWorld = computeSnapForPointer(
+        mode,
+        world,
+        gesture.originalBox,
+        gesture.startWorld,
+        gesture.handleId,
+        gesture.shapeIds,
+      ).snappedWorld;
+    }
 
     canvas.dispatch({
       type: CANVAS_EVENTS.pointerUp,
