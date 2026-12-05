@@ -74,8 +74,7 @@ export function applyCommandToMap(
         throw new DocumentError("invalidCommand", "rotation must be a finite number or null");
       }
       const previousRotation = shape.rotation === undefined ? null : shape.rotation;
-      const mod =
-        command.rotation === null ? undefined : ((command.rotation % 360) + 360) % 360;
+      const mod = command.rotation === null ? undefined : ((command.rotation % 360) + 360) % 360;
       const normalized =
         mod === undefined ? undefined : mod > 180 ? mod - 360 : mod === 360 ? 0 : mod;
       if (shape.rotation === normalized) {

@@ -77,16 +77,12 @@ export function buildDistributeCommands(
   if (items.length < 3) return [];
 
   const isHorizontal = axis === "horizontal";
-  const sorted = [...items].sort((a, b) =>
-    isHorizontal ? a.box.x - b.box.x : a.box.y - b.box.y,
-  );
+  const sorted = [...items].sort((a, b) => (isHorizontal ? a.box.x - b.box.x : a.box.y - b.box.y));
 
   const first = sorted[0]!;
   const last = sorted[sorted.length - 1]!;
   const firstStart = isHorizontal ? first.box.x : first.box.y;
-  const lastEnd = isHorizontal
-    ? last.box.x + last.box.width
-    : last.box.y + last.box.height;
+  const lastEnd = isHorizontal ? last.box.x + last.box.width : last.box.y + last.box.height;
   const totalSpan = lastEnd - firstStart;
   const totalSize = sorted.reduce(
     (sum, item) => sum + (isHorizontal ? item.box.width : item.box.height),

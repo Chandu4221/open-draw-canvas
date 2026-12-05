@@ -61,7 +61,13 @@ export {
   renderGridToSvg,
 } from "./snap-solver";
 
-export type { GridSnapConfig, SnapConfig } from "./editor-types";
+export type {
+  GridSnapConfig,
+  ResolvedToolbarItem,
+  SnapConfig,
+  ToolbarConfig,
+  ToolbarPosition,
+} from "./editor-types";
 export type { DistributeAxis, ShapeAlignment } from "./editor-layout";
 
 export { CanvasError, CANVAS_ERRORS, type CanvasErrorCode } from "./errors";

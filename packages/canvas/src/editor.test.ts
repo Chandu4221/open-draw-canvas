@@ -1931,7 +1931,9 @@ describe("createEditor", () => {
     mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 350, clientY: 250 });
     mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 350, clientY: 250 });
 
-    const created = Object.values(editor.getDocument().shapes).find((s) => s.id !== existingLine.id)!;
+    const created = Object.values(editor.getDocument().shapes).find(
+      (s) => s.id !== existingLine.id,
+    )!;
     expect(created.boundingBox.x).toBe(250);
     expect(created.boundingBox.y).toBe(180);
   });
@@ -1955,7 +1957,11 @@ describe("createEditor", () => {
 
     // Edit and cancel with Escape -> no mutation, overlay removed
     textarea!.value = "Discarded";
-    textarea!.dispatch("keydown", { key: "Escape", preventDefault: () => {}, stopPropagation: () => {} });
+    textarea!.dispatch("keydown", {
+      key: "Escape",
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    });
     expect(container.querySelector(".od-inline-text-editor")).toBeNull();
     expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Initial");
 
@@ -2052,6 +2058,60 @@ describe("createEditor", () => {
 
     editor.destroy();
     expect(teardownCalled).toBe(1);
+  });
+
+  it("does not mount toolbar DOM by default while exposing headless getToolbarItems()", () => {
+    editor = createEditor(container as unknown as HTMLElement);
+    expect(container.querySelector(".od-toolbar")).toBeNull();
+    const items = editor.getToolbarItems();
+    expect(items.some((i) => i.id === TOOLS.select && i.active)).toBe(true);
+    expect(items.some((i) => i.id === TOOLS.drawRect && !i.active)).toBe(true);
+  });
+
+  it("mounts configurable opt-in toolbar with plugin items, click handling, and destroy cleanup", () => {
+    let customActionCount = 0;
+    editor = createEditor(container as unknown as HTMLElement, {
+      toolbar: { position: "bottom", exclude: [TOOLS.drawPenPath] },
+      plugins: [
+        {
+          id: parsePluginId("vendor:bar-plugin"),
+          toolbarItems: [
+            {
+              id: "vendor:ping",
+              label: "Ping",
+              kind: "action",
+              onClick: () => {
+                customActionCount += 1;
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const toolbar = container.querySelector<MockDomNode>(".od-toolbar");
+    expect(toolbar).not.toBeNull();
+
+    const items = editor.getToolbarItems();
+    expect(items.some((i) => i.id === TOOLS.drawPenPath)).toBe(false);
+    expect(items.some((i) => i.id === "vendor:ping")).toBe(true);
+
+    const rectBtn = toolbar!.children.find(
+      (b) => b.attributes["data-toolbar-id"] === TOOLS.drawRect,
+    );
+    expect(rectBtn).toBeDefined();
+    rectBtn!.dispatch("click", { preventDefault: () => {} });
+    expect(editor.getTool()).toBe(TOOLS.drawRect);
+
+    const pingBtn = toolbar!.children.find(
+      (b) => b.attributes["data-toolbar-id"] === "vendor:ping",
+    );
+    expect(pingBtn).toBeDefined();
+    pingBtn!.dispatch("click", { preventDefault: () => {} });
+    expect(customActionCount).toBe(1);
+
+    editor.destroy();
+    expect(container.querySelector(".od-toolbar")).toBeNull();
   });
 
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {

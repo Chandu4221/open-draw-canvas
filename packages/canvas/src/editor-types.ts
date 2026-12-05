@@ -12,9 +12,8 @@ import type { Camera } from "./camera";
 import type { CanvasController, CanvasOptions } from "./create-canvas";
 import type { ControllerEvent } from "./events";
 import type { NestingMode } from "./editor-gestures";
-import type { ToolId } from "./tools";
+import type { CustomToolId, ToolId } from "./tools";
 import type { CustomShapeCreateOptions, CustomShapeExtension } from "./extension";
-import type { CanvasPlugin } from "./plugin";
 
 export interface EditorOverlayContext {
   readonly doc: Document;
@@ -26,6 +25,75 @@ export interface EditorOverlayContext {
 
 import type { SnapPriority } from "./snap-solver";
 import type { DistributeAxis, ShapeAlignment } from "./editor-layout";
+
+export type ToolbarPosition = "top" | "bottom" | "left" | "right";
+
+export interface ToolbarConfig {
+  readonly enabled?: boolean | undefined;
+  readonly position?: ToolbarPosition | undefined;
+  readonly include?: readonly string[] | undefined;
+  readonly exclude?: readonly string[] | undefined;
+  readonly className?: string | undefined;
+}
+
+export interface ResolvedToolbarItem {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "tool" | "action";
+  readonly toolId?: ToolId | undefined;
+  readonly icon?: string | undefined;
+  readonly active: boolean;
+  readonly disabled: boolean;
+  readonly trigger: () => void;
+}
+
+export interface PluginToolPointerContext {
+  readonly world: Point;
+  readonly screen: Point;
+  readonly canvas: CanvasController;
+  readonly doc: Document;
+  readonly editor: Editor;
+}
+
+export interface CustomToolDefinition {
+  readonly id: CustomToolId;
+  readonly label: string;
+  readonly cursor?: string | undefined;
+  readonly onPointerDown?:
+    ((event: PointerEvent, context: PluginToolPointerContext) => boolean | void) | undefined;
+  readonly onPointerMove?:
+    ((event: PointerEvent, context: PluginToolPointerContext) => boolean | void) | undefined;
+  readonly onPointerUp?:
+    ((event: PointerEvent, context: PluginToolPointerContext) => boolean | void) | undefined;
+}
+
+export interface PluginShortcut {
+  readonly code: string;
+  readonly ctrlOrMeta?: boolean | undefined;
+  readonly shift?: boolean | undefined;
+  readonly alt?: boolean | undefined;
+  readonly run: (editor: Editor) => void;
+}
+
+export interface ToolbarItemDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "tool" | "action";
+  readonly toolId?: ToolId | undefined;
+  readonly icon?: string | undefined;
+  readonly isActive?: ((editor: Editor) => boolean) | undefined;
+  readonly onClick?: ((editor: Editor) => void) | undefined;
+}
+
+export interface CanvasPlugin {
+  readonly id: PluginId;
+  readonly shapes?: readonly CustomShapeExtension[] | undefined;
+  readonly tools?: readonly CustomToolDefinition[] | undefined;
+  readonly shortcuts?: readonly PluginShortcut[] | undefined;
+  readonly toolbarItems?: readonly ToolbarItemDescriptor[] | undefined;
+  readonly renderOverlays?: ((context: EditorOverlayContext) => readonly string[]) | undefined;
+  readonly setup?: ((editor: Editor) => void | (() => void)) | undefined;
+}
 
 export interface GridSnapConfig {
   readonly enabled?: boolean | undefined;
@@ -54,6 +122,7 @@ export interface EditorOptions {
   readonly renderCustomOverlays?: (context: EditorOverlayContext) => readonly string[];
   readonly snapping?: boolean | SnapConfig | undefined;
   readonly aspectConstraintKey?: "shift" | "ctrl" | undefined;
+  readonly toolbar?: boolean | ToolbarConfig | undefined;
   readonly interceptPointerDown?:
     | ((
         event: PointerEvent,
@@ -120,6 +189,7 @@ export interface Editor {
   subscribe(event: ControllerEvent, listener: () => void): () => void;
   registerCustomShape(extension: CustomShapeExtension): void;
   use(plugin: CanvasPlugin): () => void;
+  getToolbarItems(): readonly ResolvedToolbarItem[];
   getCustomShape(kind: CustomShapeKind | string): CustomShapeExtension | undefined;
   getCustomShapes(): readonly CustomShapeExtension[];
   insertCustomShape(

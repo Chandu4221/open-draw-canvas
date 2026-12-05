@@ -46,10 +46,8 @@ import { computeEditorOverlays } from "./editor-overlays";
 import { attachPointerListeners } from "./editor-pointer";
 import { attachKeyboardListeners } from "./editor-keyboard";
 import { exportDocumentToSvg } from "./editor-export";
-import {
-  mountInlineTextEditor,
-  type InlineTextEditorHandle,
-} from "./inline-text-editor";
+import { mountInlineTextEditor, type InlineTextEditorHandle } from "./inline-text-editor";
+import { mountToolbarDom, resolveToolbarItems, type ToolbarDomHandle } from "./editor-toolbar";
 import {
   buildAlignCommands,
   buildDistributeCommands,
@@ -64,7 +62,12 @@ import {
   type CustomShapeCreateOptions,
   type CustomShapeExtension,
 } from "./extension";
-import type { Editor, EditorOptions, EditorOverlayContext, SetDocumentOptions } from "./editor-types";
+import type {
+  Editor,
+  EditorOptions,
+  EditorOverlayContext,
+  SetDocumentOptions,
+} from "./editor-types";
 import type {
   CanvasPlugin,
   CustomToolDefinition,
@@ -112,6 +115,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   let spacePressed = false;
   let isDestroyed = false;
   let activeTextEditor: InlineTextEditorHandle | null = null;
+  let toolbarDom: ToolbarDomHandle | null = null;
   const abortController = typeof AbortController !== "undefined" ? new AbortController() : null;
   const abortSignal = abortController?.signal;
 
@@ -345,8 +349,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     if (isDestroyed) return;
     const snapCfg = typeof options.snapping === "object" ? options.snapping : undefined;
     const gridCfg = snapCfg?.grid;
-    const showGrid =
-      gridCfg === true || (typeof gridCfg === "object" && gridCfg.showGrid === true);
+    const showGrid = gridCfg === true || (typeof gridCfg === "object" && gridCfg.showGrid === true);
     if (!showGrid) {
       if (gridScene.innerHTML !== "") {
         gridScene.innerHTML = "";
@@ -361,7 +364,13 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     const height = rect.height > 0 ? rect.height : container.clientHeight || 800;
     const viewportBox = cameraToViewportBox(cam, width, height, gridSize * 2);
     const instanceId = options.instanceId ?? canvas.getInstanceId() ?? "default";
-    gridScene.innerHTML = renderGridToSvg(viewportBox, cam.zoom, gridSize, instanceId, subdivisions);
+    gridScene.innerHTML = renderGridToSvg(
+      viewportBox,
+      cam.zoom,
+      gridSize,
+      instanceId,
+      subdivisions,
+    );
   }
 
   function render(): void {
@@ -788,9 +797,11 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
         renderOverlays();
       };
       pluginTeardowns.push(teardown);
+      toolbarDom?.sync();
       renderOverlays();
       return teardown;
     },
+    getToolbarItems: () => resolveToolbarItems(editorApi, pluginToolbarItems, options.toolbar),
     getCustomShape: (kind: CustomShapeKind | string) => customShapeRegistry[kind],
     getCustomShapes: () => Object.values(customShapeRegistry),
     insertCustomShape: (
@@ -818,6 +829,10 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     destroy: () => {
       if (isDestroyed) return;
       isDestroyed = true;
+      toolbarDom?.destroy();
+      toolbarDom = null;
+      unsubToolbarTool();
+      unsubToolbarHistory();
       for (const teardown of [...pluginTeardowns]) {
         teardown();
       }
@@ -846,6 +861,20 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       editorApi.use(plugin);
     }
   }
+
+  const isToolbarEnabled =
+    options.toolbar === true ||
+    (typeof options.toolbar === "object" && options.toolbar.enabled !== false);
+  toolbarDom = isToolbarEnabled
+    ? mountToolbarDom(container, () => editorApi.getToolbarItems(), options.toolbar)
+    : null;
+
+  const unsubToolbarTool = canvas.subscribe(CONTROLLER_EVENTS.toolChanged, () => {
+    toolbarDom?.sync();
+  });
+  const unsubToolbarHistory = canvas.subscribe(CONTROLLER_EVENTS.historyChanged, () => {
+    toolbarDom?.sync();
+  });
 
   return editorApi;
 }

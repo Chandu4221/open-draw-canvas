@@ -230,13 +230,9 @@ export function computeSnap(
     gridSize > 0 ? solveGridAxisSnap(candidateBox, SNAP_AXES.y, allowedY, gridSize) : null;
 
   const useShapeX =
-    priority === "grid-first"
-      ? gridDiffX === null && shapeMatchX !== null
-      : shapeMatchX !== null;
+    priority === "grid-first" ? gridDiffX === null && shapeMatchX !== null : shapeMatchX !== null;
   const useShapeY =
-    priority === "grid-first"
-      ? gridDiffY === null && shapeMatchY !== null
-      : shapeMatchY !== null;
+    priority === "grid-first" ? gridDiffY === null && shapeMatchY !== null : shapeMatchY !== null;
 
   const dx = useShapeX ? shapeMatchX!.diff : (gridDiffX ?? 0);
   const dy = useShapeY ? shapeMatchY!.diff : (gridDiffY ?? 0);

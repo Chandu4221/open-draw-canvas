@@ -143,7 +143,9 @@ export function pickRotateHandle(
     y: worldBox.y - ROTATE_HANDLE_OFFSET_PX / zoom,
   };
   const worldHandle =
-    rotation !== 0 ? rotatePointAround(unrotatedHandle, { x: cx, y: cy }, rotation) : unrotatedHandle;
+    rotation !== 0
+      ? rotatePointAround(unrotatedHandle, { x: cx, y: cy }, rotation)
+      : unrotatedHandle;
   const hs = worldToScreen(camera, worldHandle);
   return Math.hypot(screenPoint.x - hs.x, screenPoint.y - hs.y) <= HANDLE_PICK_RADIUS_PX;
 }
