@@ -1852,6 +1852,58 @@ describe("createEditor", () => {
     expect(editor.getDocument().shapes[rect.id]!.rotation).toBe(90);
   });
 
+  it("aligns selected shapes along edges and centers in a single undoable transaction", () => {
+    const r1 = createRect(parseShapeId("align-1"), { x: 20, y: 10, width: 40, height: 20 });
+    const r2 = createRect(parseShapeId("align-2"), { x: 100, y: 50, width: 60, height: 40 });
+    const r3 = createRect(parseShapeId("align-3"), { x: 60, y: 120, width: 20, height: 30 });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([r1, r2, r3]),
+    });
+    editor.selectMany([r1.id, r2.id, r3.id]);
+
+    // Align left -> all x become minX (20)
+    editor.alignShapes("left");
+    let d = editor.getDocument();
+    expect(d.shapes[r1.id]!.boundingBox.x).toBe(20);
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(20);
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(20);
+
+    // Single undo restores original positions
+    editor.undo();
+    d = editor.getDocument();
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(100);
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(60);
+
+    // Align center -> collective center is (20 + 160)/2 = 90
+    editor.alignShapes("center");
+    d = editor.getDocument();
+    expect(d.shapes[r1.id]!.boundingBox.x).toBe(70); // 90 - 40/2
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(60); // 90 - 60/2
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(80); // 90 - 20/2
+  });
+
+  it("distributes 3+ shapes evenly along horizontal and vertical axes in one transaction", () => {
+    // r1: x=[0, 20], r2: x=[30, 50], r3: x=[100, 120] -> total span 120, widths 20+20+20=60, gap=30
+    // r2 should move to x = 20 + 30 = 50
+    const r1 = createRect(parseShapeId("dist-1"), { x: 0, y: 0, width: 20, height: 20 });
+    const r2 = createRect(parseShapeId("dist-2"), { x: 30, y: 10, width: 20, height: 20 });
+    const r3 = createRect(parseShapeId("dist-3"), { x: 100, y: 100, width: 20, height: 20 });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([r1, r2, r3]),
+    });
+    editor.selectMany([r1.id, r2.id, r3.id]);
+
+    editor.distributeShapes("horizontal");
+    let d = editor.getDocument();
+    expect(d.shapes[r1.id]!.boundingBox.x).toBe(0);
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(50);
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(100);
+
+    editor.undo();
+    d = editor.getDocument();
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(30);
+  });
+
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");

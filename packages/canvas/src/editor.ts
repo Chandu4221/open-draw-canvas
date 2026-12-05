@@ -44,6 +44,12 @@ import { computeEditorOverlays } from "./editor-overlays";
 import { attachPointerListeners } from "./editor-pointer";
 import { attachKeyboardListeners } from "./editor-keyboard";
 import { exportDocumentToSvg } from "./editor-export";
+import {
+  buildAlignCommands,
+  buildDistributeCommands,
+  type DistributeAxis,
+  type ShapeAlignment,
+} from "./editor-layout";
 import { resolveToolCursor } from "./cursor";
 import { renderGridToSvg } from "./snap-solver";
 import {
@@ -631,6 +637,20 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
             operation: REORDER_OPERATIONS.sendBackward,
           },
         ]);
+      }
+    },
+    alignShapes: (alignment: ShapeAlignment, ids?: readonly ShapeId[]) => {
+      const targetIds = ids ?? canvas.getSelectedIds();
+      const cmds = buildAlignCommands(doc, targetIds, alignment);
+      if (cmds.length > 0) {
+        execute(cmds);
+      }
+    },
+    distributeShapes: (axis: DistributeAxis, ids?: readonly ShapeId[]) => {
+      const targetIds = ids ?? canvas.getSelectedIds();
+      const cmds = buildDistributeCommands(doc, targetIds, axis);
+      if (cmds.length > 0) {
+        execute(cmds);
       }
     },
     execute,

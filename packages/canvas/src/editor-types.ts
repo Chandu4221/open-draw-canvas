@@ -24,6 +24,7 @@ export interface EditorOverlayContext {
 }
 
 import type { SnapPriority } from "./snap-solver";
+import type { DistributeAxis, ShapeAlignment } from "./editor-layout";
 
 export interface GridSnapConfig {
   readonly enabled?: boolean | undefined;
@@ -95,6 +96,8 @@ export interface Editor {
   sendToBack(ids?: readonly ShapeId[]): void;
   bringForward(ids?: readonly ShapeId[]): void;
   sendBackward(ids?: readonly ShapeId[]): void;
+  alignShapes(alignment: ShapeAlignment, ids?: readonly ShapeId[]): void;
+  distributeShapes(axis: DistributeAxis, ids?: readonly ShapeId[]): void;
   execute(commands: Command | readonly Command[], options?: { record?: boolean }): void;
   undo(): boolean;
   redo(): boolean;
