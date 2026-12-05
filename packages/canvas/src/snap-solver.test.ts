@@ -173,4 +173,43 @@ describe("snap-solver", () => {
     expect(svg).toContain('stroke="var(--od-snap-guide, #ff007a)"');
     expect(svg).toContain('stroke-width="0.50"');
   });
+
+  it("snaps candidate to grid increments when gridSize is configured", () => {
+    const candidate = { x: 27, y: 54, width: 50, height: 50 };
+    const result = computeSnap(candidate, [], { gridSize: 20 });
+
+    expect(result.dx).toBe(-7);
+    expect(result.dy).toBe(6);
+    expect(result.snappedBox.x).toBe(20);
+    expect(result.snappedBox.y).toBe(60);
+    expect(result.guides).toHaveLength(0);
+  });
+
+  it("prioritizes shapes-first over grid by default and supports grid-first priority", () => {
+    const offGridTarget: SnapTarget = {
+      id: parseShapeId("off-grid"),
+      box: { x: 103, y: 103, width: 50, height: 50 },
+    };
+    const candidate = { x: 104, y: 104, width: 50, height: 50 };
+
+    const shapesFirst = computeSnap(candidate, [offGridTarget], {
+      gridSize: 20,
+      thresholdPx: 5,
+      zoom: 1,
+      priority: "shapes-first",
+    });
+    expect(shapesFirst.snappedBox.x).toBe(103);
+    expect(shapesFirst.snappedBox.y).toBe(103);
+    expect(shapesFirst.guides).toHaveLength(2);
+
+    const gridFirst = computeSnap(candidate, [offGridTarget], {
+      gridSize: 20,
+      thresholdPx: 5,
+      zoom: 1,
+      priority: "grid-first",
+    });
+    expect(gridFirst.snappedBox.x).toBe(100);
+    expect(gridFirst.snappedBox.y).toBe(100);
+    expect(gridFirst.guides).toHaveLength(0);
+  });
 });

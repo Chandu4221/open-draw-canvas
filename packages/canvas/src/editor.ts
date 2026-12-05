@@ -45,6 +45,7 @@ import { attachPointerListeners } from "./editor-pointer";
 import { attachKeyboardListeners } from "./editor-keyboard";
 import { exportDocumentToSvg } from "./editor-export";
 import { resolveToolCursor } from "./cursor";
+import { renderGridToSvg } from "./snap-solver";
 import {
   createDefaultCustomShape,
   validateCustomShapeExtension,
@@ -154,11 +155,14 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
 
   const viewport = document.createElementNS("http://www.w3.org/2000/svg", "g");
   viewport.setAttribute("class", "od-scene-viewport");
+  const gridScene = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  gridScene.setAttribute("class", "od-grid-scene");
   const docScene = document.createElementNS("http://www.w3.org/2000/svg", "g");
   docScene.setAttribute("class", "od-document-scene");
   const overlayScene = document.createElementNS("http://www.w3.org/2000/svg", "g");
   overlayScene.setAttribute("class", "od-overlay-scene");
 
+  viewport.appendChild(gridScene);
   viewport.appendChild(docScene);
   viewport.appendChild(overlayScene);
   svg.appendChild(viewport);
@@ -307,9 +311,33 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     overlayScene.innerHTML = overlays.join("");
   }
 
+  function renderGrid(): void {
+    if (isDestroyed) return;
+    const snapCfg = typeof options.snapping === "object" ? options.snapping : undefined;
+    const gridCfg = snapCfg?.grid;
+    const showGrid =
+      gridCfg === true || (typeof gridCfg === "object" && gridCfg.showGrid === true);
+    if (!showGrid) {
+      if (gridScene.innerHTML !== "") {
+        gridScene.innerHTML = "";
+      }
+      return;
+    }
+    const gridSize = typeof gridCfg === "object" ? (gridCfg.size ?? 16) : 16;
+    const subdivisions = typeof gridCfg === "object" ? (gridCfg.subdivisions ?? 1) : 1;
+    const cam = canvas.getCamera();
+    const rect = svg.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : container.clientWidth || 1000;
+    const height = rect.height > 0 ? rect.height : container.clientHeight || 800;
+    const viewportBox = cameraToViewportBox(cam, width, height, gridSize * 2);
+    const instanceId = options.instanceId ?? canvas.getInstanceId() ?? "default";
+    gridScene.innerHTML = renderGridToSvg(viewportBox, cam.zoom, gridSize, instanceId, subdivisions);
+  }
+
   function render(): void {
     if (isDestroyed) return;
     updateCameraTransform();
+    renderGrid();
     renderDocument();
     renderOverlays();
   }

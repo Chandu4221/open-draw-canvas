@@ -1666,6 +1666,41 @@ describe("createEditor", () => {
     expect(editor.getDocument().shapes[moving.id]!.boundingBox.x).toBe(102);
   });
 
+  it("renders a world-space graph-paper grid background when showGrid is enabled", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      snapping: { grid: { size: 25, showGrid: true, subdivisions: 5 } },
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    const gridScene = mockSvg.querySelector<MockDomNode>(".od-grid-scene");
+    expect(gridScene).not.toBeNull();
+    expect(gridScene!.innerHTML).toContain("<pattern");
+    expect(gridScene!.innerHTML).toContain('width="25"');
+    expect(gridScene!.innerHTML).toContain('height="25"');
+  });
+
+  it("snaps drawn and moved shapes to grid increments via SnapConfig", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: TOOLS.drawRect,
+      snapping: { grid: { size: 20, showGrid: true }, shapes: false },
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Draw from (13, 17) -> snaps to (20, 20); end at (74, 83) -> snaps to (80, 80)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 13,
+      clientY: 17,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 74, clientY: 83 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 74, clientY: 83 });
+
+    const created = Object.values(editor.getDocument().shapes)[0]!;
+    expect(created.boundingBox).toEqual({ x: 20, y: 20, width: 60, height: 60 });
+  });
+
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");

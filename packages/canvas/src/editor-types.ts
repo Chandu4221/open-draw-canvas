@@ -23,9 +23,21 @@ export interface EditorOverlayContext {
   readonly canvas: CanvasController;
 }
 
+import type { SnapPriority } from "./snap-solver";
+
+export interface GridSnapConfig {
+  readonly enabled?: boolean | undefined;
+  readonly size?: number | undefined;
+  readonly showGrid?: boolean | undefined;
+  readonly subdivisions?: number | undefined;
+}
+
 export interface SnapConfig {
   readonly enabled?: boolean | undefined;
   readonly thresholdPx?: number | undefined;
+  readonly shapes?: boolean | undefined;
+  readonly grid?: boolean | GridSnapConfig | undefined;
+  readonly priority?: SnapPriority | undefined;
 }
 
 export interface EditorOptions {

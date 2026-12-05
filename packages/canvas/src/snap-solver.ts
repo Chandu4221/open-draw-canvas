@@ -40,11 +40,16 @@ export interface SnapResult {
   readonly guides: readonly SnapGuide[];
 }
 
+export type SnapPriority = "shapes-first" | "grid-first";
+
 export interface SnapOptions {
   readonly thresholdPx?: number | undefined;
   readonly zoom?: number | undefined;
   readonly excludeIds?: ReadonlySet<ShapeId> | undefined;
   readonly disabled?: boolean | undefined;
+  readonly snapToShapes?: boolean | undefined;
+  readonly gridSize?: number | undefined;
+  readonly priority?: SnapPriority | undefined;
 }
 
 export interface SnapEdgeConstraints {
@@ -148,49 +153,95 @@ function createAxisGuide(
   return { axis, coordinate: match.coordinate, start: min, end: max };
 }
 
+function solveGridAxisSnap(
+  candidateBox: BoundingBox,
+  axis: SnapAxis,
+  allowedCandidateEdges: readonly SnapEdge[],
+  gridSize: number,
+): number | null {
+  if (allowedCandidateEdges.length === 0 || !Number.isFinite(gridSize) || gridSize <= 0) {
+    return null;
+  }
+  const edge = allowedCandidateEdges.includes(SNAP_EDGES.start)
+    ? SNAP_EDGES.start
+    : allowedCandidateEdges[0]!;
+  const candVal = getBoxCoord(candidateBox, edge, axis);
+  const snapped = Math.round(candVal / gridSize) * gridSize;
+  const diff = snapped - candVal;
+  return diff === 0 ? 0 : diff;
+}
+
 export function computeSnap(
   candidateBox: BoundingBox,
   targets: readonly SnapTarget[],
   options?: SnapOptions | undefined,
   constraints?: SnapEdgeConstraints | undefined,
 ): SnapResult {
-  if (options?.disabled || targets.length === 0) {
+  const snapToShapes = options?.snapToShapes !== false;
+  const gridSize =
+    options?.gridSize !== undefined && Number.isFinite(options.gridSize) && options.gridSize > 0
+      ? options.gridSize
+      : 0;
+  const hasShapeTargets = snapToShapes && targets.length > 0;
+
+  if (options?.disabled || (!hasShapeTargets && gridSize === 0)) {
     return { snappedBox: candidateBox, dx: 0, dy: 0, guides: [] };
   }
 
   const zoom = options?.zoom && options.zoom > 0 ? options.zoom : 1;
   const thresholdPx = options?.thresholdPx ?? DEFAULT_SNAP_THRESHOLD_PX;
   const thresholdWorld = thresholdPx / zoom;
+  const priority: SnapPriority = options?.priority ?? "shapes-first";
 
   const allowedX = constraints?.x ?? ALL_SNAP_EDGES;
   const allowedY = constraints?.y ?? ALL_SNAP_EDGES;
 
-  const matchX = solveAxisSnap(
-    candidateBox,
-    SNAP_AXES.x,
-    allowedX,
-    targets,
-    thresholdWorld,
-    options?.excludeIds,
-  );
-  const matchY = solveAxisSnap(
-    candidateBox,
-    SNAP_AXES.y,
-    allowedY,
-    targets,
-    thresholdWorld,
-    options?.excludeIds,
-  );
+  const shapeMatchX = hasShapeTargets
+    ? solveAxisSnap(
+        candidateBox,
+        SNAP_AXES.x,
+        allowedX,
+        targets,
+        thresholdWorld,
+        options?.excludeIds,
+      )
+    : null;
+  const shapeMatchY = hasShapeTargets
+    ? solveAxisSnap(
+        candidateBox,
+        SNAP_AXES.y,
+        allowedY,
+        targets,
+        thresholdWorld,
+        options?.excludeIds,
+      )
+    : null;
 
-  const dx = matchX !== null ? matchX.diff : 0;
-  const dy = matchY !== null ? matchY.diff : 0;
+  const gridDiffX =
+    gridSize > 0 ? solveGridAxisSnap(candidateBox, SNAP_AXES.x, allowedX, gridSize) : null;
+  const gridDiffY =
+    gridSize > 0 ? solveGridAxisSnap(candidateBox, SNAP_AXES.y, allowedY, gridSize) : null;
+
+  const useShapeX =
+    priority === "grid-first"
+      ? gridDiffX === null && shapeMatchX !== null
+      : shapeMatchX !== null;
+  const useShapeY =
+    priority === "grid-first"
+      ? gridDiffY === null && shapeMatchY !== null
+      : shapeMatchY !== null;
+
+  const dx = useShapeX ? shapeMatchX!.diff : (gridDiffX ?? 0);
+  const dy = useShapeY ? shapeMatchY!.diff : (gridDiffY ?? 0);
   const guides: SnapGuide[] = [];
 
-  if (matchX !== null) {
-    guides.push(createAxisGuide(SNAP_AXES.x, matchX, candidateBox.y + dy, candidateBox.height));
+  if (useShapeX && shapeMatchX !== null) {
+    guides.push(
+      createAxisGuide(SNAP_AXES.x, shapeMatchX, candidateBox.y + dy, candidateBox.height),
+    );
   }
-  if (matchY !== null) {
-    guides.push(createAxisGuide(SNAP_AXES.y, matchY, candidateBox.x + dx, candidateBox.width));
+  if (useShapeY && shapeMatchY !== null) {
+    guides.push(createAxisGuide(SNAP_AXES.y, shapeMatchY, candidateBox.x + dx, candidateBox.width));
   }
 
   return {
@@ -229,6 +280,9 @@ export interface PointerSnapContext {
   readonly zoom: number;
   readonly disabled?: boolean | undefined;
   readonly thresholdPx?: number | undefined;
+  readonly snapToShapes?: boolean | undefined;
+  readonly gridSize?: number | undefined;
+  readonly priority?: SnapPriority | undefined;
   readonly childIndex?: ChildIndex | undefined;
 }
 
@@ -248,11 +302,15 @@ export function resolvePointerSnap(ctx: PointerSnapContext): {
     }
   }
 
-  const targets = querySpatialIndexBox(ctx.spatialIndex, ctx.viewportBox);
+  const targets =
+    ctx.snapToShapes === false ? [] : querySpatialIndexBox(ctx.spatialIndex, ctx.viewportBox);
   const snapOpts: SnapOptions = {
     thresholdPx: ctx.thresholdPx,
     zoom: ctx.zoom,
     excludeIds,
+    snapToShapes: ctx.snapToShapes,
+    gridSize: ctx.gridSize,
+    priority: ctx.priority,
   };
 
   if (ctx.mode === "move" && ctx.originalBox !== null) {
@@ -331,4 +389,33 @@ export function snapGuidesToSvg(guides: readonly SnapGuide[], zoom: number): str
       return `<line x1="${g.start}" y1="${g.coordinate}" x2="${g.end}" y2="${g.coordinate}" stroke="var(--od-snap-guide, #ff007a)" stroke-width="${strokeWidth}" stroke-dasharray="${dashArray}" />`;
     })
     .join("");
+}
+
+export function renderGridToSvg(
+  viewportBox: BoundingBox,
+  zoom: number,
+  gridSize: number,
+  instanceId: string,
+  subdivisions = 1,
+): string {
+  if (!Number.isFinite(gridSize) || gridSize <= 0) return "";
+  const effectiveZoom = zoom > 0 ? zoom : 1;
+  const majorStrokeWidth = (1 / effectiveZoom).toFixed(2);
+  const patternId = `od-grid-pattern-${instanceId}`;
+  let inner = "";
+  if (Number.isInteger(subdivisions) && subdivisions > 1) {
+    const subStep = gridSize / subdivisions;
+    const minorStrokeWidth = (0.5 / effectiveZoom).toFixed(2);
+    const minorLines: string[] = [];
+    for (let i = 1; i < subdivisions; i += 1) {
+      const pos = (i * subStep).toFixed(2);
+      minorLines.push(
+        `<path d="M ${pos} 0 V ${gridSize} M 0 ${pos} H ${gridSize}" fill="none" stroke="var(--od-grid-minor, rgba(148, 163, 184, 0.2))" stroke-width="${minorStrokeWidth}" />`,
+      );
+    }
+    inner += minorLines.join("");
+  }
+  inner += `<path d="M ${gridSize} 0 L 0 0 0 ${gridSize}" fill="none" stroke="var(--od-grid-major, rgba(148, 163, 184, 0.35))" stroke-width="${majorStrokeWidth}" />`;
+
+  return `<defs><pattern id="${patternId}" width="${gridSize}" height="${gridSize}" patternUnits="userSpaceOnUse">${inner}</pattern></defs><rect x="${viewportBox.x}" y="${viewportBox.y}" width="${viewportBox.width}" height="${viewportBox.height}" fill="url(#${patternId})" pointer-events="none" />`;
 }

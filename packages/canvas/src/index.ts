@@ -49,6 +49,7 @@ export {
   type SnapGuide,
   type SnapResult,
   type SnapOptions,
+  type SnapPriority,
   type SnapEdgeConstraints,
   ALL_SNAP_EDGES,
   HANDLE_SNAP_EDGES,
@@ -57,9 +58,10 @@ export {
   resolvePointerSnap,
   type PointerSnapContext,
   snapGuidesToSvg,
+  renderGridToSvg,
 } from "./snap-solver";
 
-export type { SnapConfig } from "./editor-types";
+export type { GridSnapConfig, SnapConfig } from "./editor-types";
 
 export { CanvasError, CANVAS_ERRORS, type CanvasErrorCode } from "./errors";
 

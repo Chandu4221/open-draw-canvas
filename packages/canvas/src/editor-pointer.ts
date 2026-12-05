@@ -115,6 +115,18 @@ export function attachPointerListeners(
       typeof ctx.snapConfig === "object" && ctx.snapConfig.thresholdPx !== undefined
         ? ctx.snapConfig.thresholdPx
         : undefined;
+    const snapToShapes =
+      typeof ctx.snapConfig === "object" && ctx.snapConfig.shapes !== undefined
+        ? ctx.snapConfig.shapes
+        : undefined;
+    const gridCfg = typeof ctx.snapConfig === "object" ? ctx.snapConfig.grid : undefined;
+    const gridSize =
+      gridCfg === true
+        ? 16
+        : typeof gridCfg === "object" && gridCfg.enabled !== false
+          ? (gridCfg.size ?? 16)
+          : undefined;
+    const priority = typeof ctx.snapConfig === "object" ? ctx.snapConfig.priority : undefined;
     const currentDoc = getDoc();
     return resolvePointerSnap({
       mode,
@@ -128,6 +140,9 @@ export function attachPointerListeners(
       viewportBox,
       zoom: canvas.getCamera().zoom,
       thresholdPx,
+      snapToShapes,
+      gridSize,
+      priority,
       childIndex: cachedChildIndex ?? undefined,
     });
   }
