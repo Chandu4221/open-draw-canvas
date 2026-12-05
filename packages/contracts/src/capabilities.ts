@@ -6,6 +6,7 @@
 export const CAPABILITIES = {
   resizable: "resizable",
   movable: "movable",
+  rotatable: "rotatable",
   textLabel: "text-label",
   freehandPath: "freehand-path",
   container: "container",

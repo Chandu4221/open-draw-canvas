@@ -15,6 +15,16 @@ export type FillStyle = (typeof FILL_STYLES)[keyof typeof FILL_STYLES];
 
 export const FILL_STYLE_VALUES: ReadonlySet<string> = new Set(Object.values(FILL_STYLES));
 
+export const ARROW_STYLES = {
+  none: "none",
+  triangle: "triangle",
+  open: "open",
+} as const;
+
+export type ArrowStyle = (typeof ARROW_STYLES)[keyof typeof ARROW_STYLES];
+
+export const ARROW_STYLE_VALUES: ReadonlySet<string> = new Set(Object.values(ARROW_STYLES));
+
 /**
  * Context provided to shape renderers.
  */

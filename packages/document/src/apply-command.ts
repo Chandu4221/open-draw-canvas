@@ -8,6 +8,7 @@ import type { CreateShape } from "./commands/create-shape";
 import type { ShapeScaleHook } from "./commands/set-shape-bounding-box";
 import { deriveDeterministicId } from "./commands/duplicate-shapes";
 import { applyReorderShapesToMap } from "./commands/reorder-shapes";
+import { normalizeRotationDegrees } from "./commands/set-shape-rotation";
 import { applySetShapeStyleToMap } from "./commands/set-shape-style";
 import type { Document } from "./document";
 import { SCHEMA_VERSION } from "./document";
@@ -63,6 +64,30 @@ export function applyCommandToMap(
       }
       shapes[command.id] = nextShape as Shape;
       return [{ type: COMMANDS.setShapeLabel, id: command.id, label: previousLabel }];
+    }
+
+    case COMMANDS.setShapeRotation: {
+      const shape = shapes[command.id];
+      if (shape === undefined) {
+        throw new DocumentError("shapeNotFound", `no shape with id: ${command.id}`);
+      }
+      if (command.rotation !== null && !Number.isFinite(command.rotation)) {
+        throw new DocumentError("invalidCommand", "rotation must be a finite number or null");
+      }
+      const previousRotation = shape.rotation === undefined ? null : shape.rotation;
+      const normalized =
+        command.rotation === null ? undefined : normalizeRotationDegrees(command.rotation);
+      if (shape.rotation === normalized) {
+        return [];
+      }
+      const nextShape = { ...shape };
+      if (normalized === undefined) {
+        delete nextShape.rotation;
+      } else {
+        nextShape.rotation = normalized;
+      }
+      shapes[command.id] = nextShape as Shape;
+      return [{ type: COMMANDS.setShapeRotation, id: command.id, rotation: previousRotation }];
     }
 
     case COMMANDS.reparentShape: {

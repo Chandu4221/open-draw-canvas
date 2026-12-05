@@ -3,6 +3,7 @@ export const GESTURE_KINDS = {
   move: "move",
   draw: "draw",
   resize: "resize",
+  rotate: "rotate",
   pan: "pan",
   press: "press",
   select: "select",

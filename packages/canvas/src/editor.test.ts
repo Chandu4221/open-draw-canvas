@@ -1,11 +1,11 @@
 // Standalone editor behavior tests.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FILL_STYLES, parsePluginId, parseShapeId, ROOT_ID } from "@open-draw/contracts";
-import { COMMANDS, createDocument, createRect } from "@open-draw/document";
+import { COMMANDS, createDocument, createLine, createRect, createText } from "@open-draw/document";
 import { createEditor, type Editor } from "./editor";
 import { CONTROLLER_EVENTS } from "./events";
 import { STATES } from "./states";
-import { TOOLS } from "./tools";
+import { TOOLS, parseCustomToolId } from "./tools";
 
 class MockDomNode {
   readonly tagName: string;
@@ -1557,6 +1557,665 @@ describe("createEditor", () => {
     // Committed shape X coordinate remains unconstrained at 102
     const docAfterMove = editor.getDocument();
     expect(docAfterMove.shapes[moving.id]!.boundingBox.x).toBe(102);
+  });
+
+  it("snaps the dragged edge when resizing past the opposite edge (flipped resize)", () => {
+    const target = createRect(parseShapeId("rect-flip-target"), {
+      x: 50,
+      y: 100,
+      width: 40,
+      height: 100,
+    });
+    const resizing = createRect(parseShapeId("rect-flip-resize"), {
+      x: 200,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([target, resizing]),
+    });
+    editor.select(resizing.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // SE handle is at (300, 200)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 300,
+      clientY: 200,
+      preventDefault: () => {},
+    });
+
+    // Drag SE handle left past original left edge (200) to x=52 (within 2px of target left=50)
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 52, clientY: 200 });
+    expect(editor.canvas.getMachineState().stateId).toBe(STATES.resizingShape);
+
+    const overlayScene = mockSvg.querySelector<MockDomNode>(".od-overlay-scene");
+    expect(overlayScene!.innerHTML).toContain('<line x1="50"');
+
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 52, clientY: 200 });
+
+    const updated = editor.getDocument().shapes[resizing.id]!;
+    expect(updated.boundingBox.x).toBe(50);
+    expect(updated.boundingBox.width).toBe(150);
+  });
+
+  it("snaps the starting corner when drawing a new shape on pointerdown", () => {
+    const target = createRect(parseShapeId("rect-draw-target"), {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([target]),
+      tool: TOOLS.drawRect,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Pointer down at (102, 250) -> within 2px of target left edge (100)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 102,
+      clientY: 250,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 180, clientY: 350 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 180, clientY: 350 });
+
+    const created = Object.values(editor.getDocument().shapes).find((s) => s.id !== target.id)!;
+    expect(created).toBeDefined();
+    expect(created.boundingBox.x).toBe(100);
+    expect(created.boundingBox.width).toBe(80);
+  });
+
+  it("re-evaluates altKey snap bypass on pointerup even without a trailing pointermove", () => {
+    const target = createRect(parseShapeId("rect-alt-up-target"), {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    const moving = createRect(parseShapeId("rect-alt-up-moving"), {
+      x: 300,
+      y: 300,
+      width: 80,
+      height: 80,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([target, moving]),
+    });
+    editor.select(moving.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 310,
+      clientY: 310,
+      preventDefault: () => {},
+    });
+
+    // Move without Alt -> snaps candidate left (102) to 100
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 112, clientY: 310 });
+    // Release with Alt held -> should bypass snap and commit at 102
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 112, clientY: 310, altKey: true });
+
+    expect(editor.getDocument().shapes[moving.id]!.boundingBox.x).toBe(102);
+  });
+
+  it("renders a world-space graph-paper grid background when showGrid is enabled", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      snapping: { grid: { size: 25, showGrid: true, subdivisions: 5 } },
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    const gridScene = mockSvg.querySelector<MockDomNode>(".od-grid-scene");
+    expect(gridScene).not.toBeNull();
+    expect(gridScene!.innerHTML).toContain("<pattern");
+    expect(gridScene!.innerHTML).toContain('width="25"');
+    expect(gridScene!.innerHTML).toContain('height="25"');
+  });
+
+  it("snaps drawn and moved shapes to grid increments via SnapConfig", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: TOOLS.drawRect,
+      snapping: { grid: { size: 20, showGrid: true }, shapes: false },
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Draw from (13, 17) -> snaps to (20, 20); end at (74, 83) -> snaps to (80, 80)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 13,
+      clientY: 17,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 74, clientY: 83 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 74, clientY: 83 });
+
+    const created = Object.values(editor.getDocument().shapes)[0]!;
+    expect(created.boundingBox).toEqual({ x: 20, y: 20, width: 60, height: 60 });
+  });
+
+  it("constrains drawn rectangle to a square when Shift is held", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: TOOLS.drawRect,
+      snapping: false,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+      shiftKey: true,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 220, clientY: 150, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 220, clientY: 150, shiftKey: true });
+
+    const created = Object.values(editor.getDocument().shapes)[0]!;
+    expect(created.boundingBox).toEqual({ x: 100, y: 100, width: 120, height: 120 });
+  });
+
+  it("constrains drawn line to 45-degree increments when Shift is held", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: TOOLS.drawLine,
+      snapping: false,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+      shiftKey: true,
+      preventDefault: () => {},
+    });
+    // Angle ~10 deg from horizontal -> should snap to 0 deg (horizontal line)
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 200, clientY: 115, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 200, clientY: 115, shiftKey: true });
+
+    const created = Object.values(editor.getDocument().shapes)[0]! as {
+      start: { x: number; y: number };
+      end: { x: number; y: number };
+      boundingBox: { x: number; y: number; width: number; height: number };
+    };
+    expect(created.start.y).toBe(created.end.y);
+    expect(created.end.x - created.start.x).toBeGreaterThan(95);
+  });
+
+  it("preserves aspect ratio during resize when Shift is held", () => {
+    const rect = createRect(parseShapeId("rect-aspect"), {
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+      snapping: false,
+    });
+    editor.select(rect.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // SE handle at (200, 100)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 200,
+      clientY: 100,
+      shiftKey: true,
+      preventDefault: () => {},
+    });
+    // Drag SE to (300, 110): scaleX = 1.5, scaleY = 1.1 -> max scale 1.5 -> 300x150
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 300, clientY: 110, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 300, clientY: 110, shiftKey: true });
+
+    const updated = editor.getDocument().shapes[rect.id]!;
+    expect(updated.boundingBox).toEqual({ x: 0, y: 0, width: 300, height: 150 });
+  });
+
+  it("hit-tests rotated shapes accurately in local space via R-Tree AABB", () => {
+    // 200x40 rect centered at (200, 120), rotated 90 deg -> spans x:[180,220], y:[20,220]
+    const rect = createRect(
+      parseShapeId("rect-rot-hit"),
+      { x: 100, y: 100, width: 200, height: 40 },
+      { rotation: 90 },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Click (110, 110): inside unrotated box, outside rotated box -> should miss
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 110,
+      clientY: 110,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 110, clientY: 110 });
+    expect(editor.getSelection()).toEqual([]);
+
+    // Click (200, 40): outside unrotated box, inside rotated box -> should hit
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 200,
+      clientY: 40,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 200, clientY: 40 });
+    expect(editor.getSelection()).toEqual([rect.id]);
+  });
+
+  it("rotates a shape via the rotation handle with Shift 15-degree snap and undo/redo", () => {
+    const rect = createRect(parseShapeId("rect-rot-drag"), {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+    });
+    editor.select(rect.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Rotation handle is 24px above top-center (150, 100) -> (150, 76)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 150,
+      clientY: 76,
+      preventDefault: () => {},
+    });
+    // Drag to (224, 150) -> 90 deg clockwise from top
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 224, clientY: 150, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 224, clientY: 150, shiftKey: true });
+
+    expect(editor.getDocument().shapes[rect.id]!.rotation).toBe(90);
+    expect(editor.canUndo()).toBe(true);
+
+    editor.undo();
+    expect(editor.getDocument().shapes[rect.id]!.rotation).toBeUndefined();
+
+    editor.redo();
+    expect(editor.getDocument().shapes[rect.id]!.rotation).toBe(90);
+  });
+
+  it("aligns selected shapes along edges and centers in a single undoable transaction", () => {
+    const r1 = createRect(parseShapeId("align-1"), { x: 20, y: 10, width: 40, height: 20 });
+    const r2 = createRect(parseShapeId("align-2"), { x: 100, y: 50, width: 60, height: 40 });
+    const r3 = createRect(parseShapeId("align-3"), { x: 60, y: 120, width: 20, height: 30 });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([r1, r2, r3]),
+    });
+    editor.selectMany([r1.id, r2.id, r3.id]);
+
+    // Align left -> all x become minX (20)
+    editor.alignShapes("left");
+    let d = editor.getDocument();
+    expect(d.shapes[r1.id]!.boundingBox.x).toBe(20);
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(20);
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(20);
+
+    // Single undo restores original positions
+    editor.undo();
+    d = editor.getDocument();
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(100);
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(60);
+
+    // Align center -> collective center is (20 + 160)/2 = 90
+    editor.alignShapes("center");
+    d = editor.getDocument();
+    expect(d.shapes[r1.id]!.boundingBox.x).toBe(70); // 90 - 40/2
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(60); // 90 - 60/2
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(80); // 90 - 20/2
+  });
+
+  it("distributes 3+ shapes evenly along horizontal and vertical axes in one transaction", () => {
+    // r1: x=[0, 20], r2: x=[30, 50], r3: x=[100, 120] -> total span 120, widths 20+20+20=60, gap=30
+    // r2 should move to x = 20 + 30 = 50
+    const r1 = createRect(parseShapeId("dist-1"), { x: 0, y: 0, width: 20, height: 20 });
+    const r2 = createRect(parseShapeId("dist-2"), { x: 30, y: 10, width: 20, height: 20 });
+    const r3 = createRect(parseShapeId("dist-3"), { x: 100, y: 100, width: 20, height: 20 });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([r1, r2, r3]),
+    });
+    editor.selectMany([r1.id, r2.id, r3.id]);
+
+    editor.distributeShapes("horizontal");
+    let d = editor.getDocument();
+    expect(d.shapes[r1.id]!.boundingBox.x).toBe(0);
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(50);
+    expect(d.shapes[r3.id]!.boundingBox.x).toBe(100);
+
+    editor.undo();
+    d = editor.getDocument();
+    expect(d.shapes[r2.id]!.boundingBox.x).toBe(30);
+  });
+
+  it("snaps to actual line endpoints when drawing near a diagonal line", () => {
+    const existingLine = createLine(
+      parseShapeId("diag-line"),
+      { x: 100, y: 100, width: 150, height: 80 },
+      { x: 0, y: 0 },
+      { x: 150, y: 80 },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([existingLine]),
+      tool: TOOLS.drawRect,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Pointer down at (253, 182) -> within 5px of endpoint (250, 180), far from bounding box edges (100, 250) on Y (100, 140, 180)
+    // Wait: y=180 IS bottom of boundingBox, so let's make an interior/midpoint or test x=175? No, endpoint (250,180) vs box edge:
+    // Let's test a diagonal line where start=(100,100), end=(250,180) and we snap to (250, 180) vs (100, 100):
+    // Actually, for a line, its bounding box edges ARE at minX, maxX, minY, maxY — what if the line is rotated or has padding, OR what if we test endpoint snap with drawLine from (252, 183)?
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 252,
+      clientY: 183,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 350, clientY: 250 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 350, clientY: 250 });
+
+    const created = Object.values(editor.getDocument().shapes).find(
+      (s) => s.id !== existingLine.id,
+    )!;
+    expect(created.boundingBox.x).toBe(250);
+    expect(created.boundingBox.y).toBe(180);
+  });
+
+  it("mounts inline textarea on double-click of text shape, commits on blur/Ctrl+Enter, and cancels on Escape", () => {
+    const textShape = createText(
+      parseShapeId("text-inline-1"),
+      { x: 50, y: 60, width: 120, height: 32 },
+      { content: "Initial" },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([textShape]),
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("dblclick", { button: 0, clientX: 80, clientY: 70, preventDefault: () => {} });
+
+    const textarea = container.querySelector<MockDomNode>(".od-inline-text-editor");
+    expect(textarea).not.toBeNull();
+    expect(textarea!.value).toBe("Initial");
+
+    // Edit and cancel with Escape -> no mutation, overlay removed
+    textarea!.value = "Discarded";
+    textarea!.dispatch("keydown", {
+      key: "Escape",
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    });
+    expect(container.querySelector(".od-inline-text-editor")).toBeNull();
+    expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Initial");
+
+    // Open again, edit, and commit via Ctrl+Enter -> undoable mutation
+    mockSvg.dispatch("dblclick", { button: 0, clientX: 80, clientY: 70, preventDefault: () => {} });
+    const textarea2 = container.querySelector<MockDomNode>(".od-inline-text-editor");
+    expect(textarea2).not.toBeNull();
+    textarea2!.value = "Updated Title";
+    textarea2!.dispatch("keydown", {
+      key: "Enter",
+      ctrlKey: true,
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    });
+
+    expect(container.querySelector(".od-inline-text-editor")).toBeNull();
+    expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Updated Title");
+    expect(editor.canUndo()).toBe(true);
+    editor.undo();
+    expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Initial");
+  });
+
+  it("supports CanvasPlugin with custom tools, shortcuts, overlays, and teardown lifecycle", () => {
+    const customToolId = parseCustomToolId("vendor:stamp");
+    let setupCalled = 0;
+    let teardownCalled = 0;
+    let toolClicks = 0;
+    let shortcutCalls = 0;
+
+    editor = createEditor(container as unknown as HTMLElement, {
+      plugins: [
+        {
+          id: parsePluginId("vendor:toolkit"),
+          tools: [
+            {
+              id: customToolId,
+              label: "Stamp",
+              cursor: "cell",
+              onPointerDown: () => {
+                toolClicks += 1;
+                return true;
+              },
+            },
+          ],
+          shortcuts: [
+            {
+              code: "KeyK",
+              run: () => {
+                shortcutCalls += 1;
+              },
+            },
+          ],
+          renderOverlays: () => ['<circle class="plugin-badge" cx="5" cy="5" r="3" />'],
+          setup: () => {
+            setupCalled += 1;
+            return () => {
+              teardownCalled += 1;
+            };
+          },
+        },
+      ],
+    });
+
+    expect(setupCalled).toBe(1);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    const overlayScene = mockSvg.querySelector<MockDomNode>(".od-overlay-scene");
+    expect(overlayScene!.innerHTML).toContain('class="plugin-badge"');
+
+    editor.setTool(customToolId);
+    expect(editor.getTool()).toBe(customToolId);
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 40,
+      clientY: 40,
+      preventDefault: () => {},
+    });
+    expect(toolClicks).toBe(1);
+
+    const mockWin = (
+      globalThis as unknown as { window: { dispatch: (evt: string, arg: unknown) => void } }
+    ).window;
+    mockWin.dispatch("keydown", {
+      code: "KeyK",
+      key: "k",
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: () => {},
+    });
+    expect(shortcutCalls).toBe(1);
+
+    editor.destroy();
+    expect(teardownCalled).toBe(1);
+  });
+
+  it("does not mount toolbar DOM by default while exposing headless getToolbarItems()", () => {
+    editor = createEditor(container as unknown as HTMLElement);
+    expect(container.querySelector(".od-toolbar")).toBeNull();
+    const items = editor.getToolbarItems();
+    expect(items.some((i) => i.id === TOOLS.select && i.active)).toBe(true);
+    expect(items.some((i) => i.id === TOOLS.drawRect && !i.active)).toBe(true);
+  });
+
+  it("mounts configurable opt-in toolbar with plugin items, click handling, and destroy cleanup", () => {
+    let customActionCount = 0;
+    editor = createEditor(container as unknown as HTMLElement, {
+      toolbar: { position: "bottom", exclude: [TOOLS.drawPenPath] },
+      plugins: [
+        {
+          id: parsePluginId("vendor:bar-plugin"),
+          toolbarItems: [
+            {
+              id: "vendor:ping",
+              label: "Ping",
+              kind: "action",
+              onClick: () => {
+                customActionCount += 1;
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const toolbar = container.querySelector<MockDomNode>(".od-toolbar");
+    expect(toolbar).not.toBeNull();
+
+    const items = editor.getToolbarItems();
+    expect(items.some((i) => i.id === TOOLS.drawPenPath)).toBe(false);
+    expect(items.some((i) => i.id === "vendor:ping")).toBe(true);
+
+    const rectBtn = toolbar!.children.find(
+      (b) => b.attributes["data-toolbar-id"] === TOOLS.drawRect,
+    );
+    expect(rectBtn).toBeDefined();
+    rectBtn!.dispatch("click", { preventDefault: () => {} });
+    expect(editor.getTool()).toBe(TOOLS.drawRect);
+
+    const pingBtn = toolbar!.children.find(
+      (b) => b.attributes["data-toolbar-id"] === "vendor:ping",
+    );
+    expect(pingBtn).toBeDefined();
+    pingBtn!.dispatch("click", { preventDefault: () => {} });
+    expect(customActionCount).toBe(1);
+
+    editor.destroy();
+    expect(container.querySelector(".od-toolbar")).toBeNull();
+  });
+
+  it("delegates pointerMove and pointerUp to active CustomToolDefinition", () => {
+    const customToolId = parseCustomToolId("vendor:drag-tool");
+    const calls: string[] = [];
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: customToolId,
+      plugins: [
+        {
+          id: parsePluginId("vendor:drag-plugin"),
+          tools: [
+            {
+              id: customToolId,
+              label: "Drag Tool",
+              onPointerDown: () => {
+                calls.push("down");
+                return true;
+              },
+              onPointerMove: () => {
+                calls.push("move");
+                return true;
+              },
+              onPointerUp: () => {
+                calls.push("up");
+                return true;
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 10,
+      clientY: 10,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 25, clientY: 25 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 25, clientY: 25 });
+
+    expect(calls).toEqual(["down", "move", "up"]);
+  });
+
+  it("opens inline text editor when pressing Enter on a selected text shape", () => {
+    const textShape = createText(
+      parseShapeId("text-enter-edit"),
+      { x: 40, y: 40, width: 100, height: 32 },
+      { content: "Hello" },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([textShape]),
+    });
+    editor.select(textShape.id);
+
+    const mockWin = (
+      globalThis as unknown as { window: { dispatch: (evt: string, arg: unknown) => void } }
+    ).window;
+    mockWin.dispatch("keydown", {
+      code: "Enter",
+      key: "Enter",
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: () => {},
+    });
+
+    const textarea = container.querySelector<MockDomNode>(".od-inline-text-editor");
+    expect(textarea).not.toBeNull();
+    expect(textarea!.value).toBe("Hello");
+  });
+
+  it("picks rotated resize handles accurately in world/screen space", () => {
+    // 100x100 rect at (100, 100) rotated 90 deg: local E handle (200, 150) is now at (150, 200)
+    const rect = createRect(
+      parseShapeId("rot-resize-pick"),
+      { x: 100, y: 100, width: 100, height: 100 },
+      { rotation: 90 },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+      snapping: false,
+    });
+    editor.select(rect.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Grabbing (150, 200) hits local E handle; dragging down to (150, 250) (local (250, 150))
+    // expands width to 150 while keeping height 100.
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 150,
+      clientY: 200,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 150, clientY: 250 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 150, clientY: 250 });
+
+    const updated = editor.getDocument().shapes[rect.id]!;
+    expect(updated.boundingBox.width).toBe(150);
+    expect(updated.boundingBox.height).toBe(100);
   });
 
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {

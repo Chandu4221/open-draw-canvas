@@ -8,6 +8,7 @@ export const TEXT_KIND = SHAPE_KINDS.text;
 export const TEXT_CAPABILITIES: readonly CapabilityId[] = Object.freeze([
   CAPABILITIES.resizable,
   CAPABILITIES.movable,
+  CAPABILITIES.rotatable,
   CAPABILITIES.textLabel,
 ]);
 

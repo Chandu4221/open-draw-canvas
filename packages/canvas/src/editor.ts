@@ -2,6 +2,7 @@
 // Mounts an interactive SVG drawing canvas into any DOM container with zero framework dependencies.
 import {
   isRootId,
+  SHAPE_KINDS,
   type BoundingBox,
   type CustomShapeKind,
   type PluginId,
@@ -9,6 +10,7 @@ import {
   type ShapeId,
 } from "@open-draw/contracts";
 import {
+  absoluteBoundingBox,
   applyTransaction,
   COMMANDS,
   createDocument,
@@ -44,14 +46,34 @@ import { computeEditorOverlays } from "./editor-overlays";
 import { attachPointerListeners } from "./editor-pointer";
 import { attachKeyboardListeners } from "./editor-keyboard";
 import { exportDocumentToSvg } from "./editor-export";
+import { mountInlineTextEditor, type InlineTextEditorHandle } from "./inline-text-editor";
+import { mountToolbarDom, resolveToolbarItems, type ToolbarDomHandle } from "./editor-toolbar";
+import {
+  buildAlignCommands,
+  buildDistributeCommands,
+  type DistributeAxis,
+  type ShapeAlignment,
+} from "./editor-layout";
 import { resolveToolCursor } from "./cursor";
+import { renderGridToSvg } from "./snap-solver";
 import {
   createDefaultCustomShape,
   validateCustomShapeExtension,
   type CustomShapeCreateOptions,
   type CustomShapeExtension,
 } from "./extension";
-import type { Editor, EditorOptions, SetDocumentOptions } from "./editor-types";
+import type {
+  Editor,
+  EditorOptions,
+  EditorOverlayContext,
+  SetDocumentOptions,
+} from "./editor-types";
+import type {
+  CanvasPlugin,
+  CustomToolDefinition,
+  PluginShortcut,
+  ToolbarItemDescriptor,
+} from "./plugin";
 
 export type {
   Editor,
@@ -92,6 +114,8 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   let lastWorld: Point = { x: 0, y: 0 };
   let spacePressed = false;
   let isDestroyed = false;
+  let activeTextEditor: InlineTextEditorHandle | null = null;
+  let toolbarDom: ToolbarDomHandle | null = null;
   const abortController = typeof AbortController !== "undefined" ? new AbortController() : null;
   const abortSignal = abortController?.signal;
 
@@ -101,6 +125,11 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   const handleError = options.onError ?? defaultOnError;
 
   const customShapeRegistry: Record<string, CustomShapeExtension> = Object.create(null);
+  const customToolRegistry: Record<string, CustomToolDefinition> = Object.create(null);
+  const pluginShortcuts: PluginShortcut[] = [];
+  const pluginOverlayRenderers: Array<(context: EditorOverlayContext) => readonly string[]> = [];
+  const pluginToolbarItems: ToolbarItemDescriptor[] = [];
+  const pluginTeardowns: Array<() => void> = [];
   const activeCustomRenderers: Record<string, ShapeSvgRenderer> = {
     ...(options.customRenderers ?? {}),
   };
@@ -154,11 +183,14 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
 
   const viewport = document.createElementNS("http://www.w3.org/2000/svg", "g");
   viewport.setAttribute("class", "od-scene-viewport");
+  const gridScene = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  gridScene.setAttribute("class", "od-grid-scene");
   const docScene = document.createElementNS("http://www.w3.org/2000/svg", "g");
   docScene.setAttribute("class", "od-document-scene");
   const overlayScene = document.createElementNS("http://www.w3.org/2000/svg", "g");
   overlayScene.setAttribute("class", "od-overlay-scene");
 
+  viewport.appendChild(gridScene);
   viewport.appendChild(docScene);
   viewport.appendChild(overlayScene);
   svg.appendChild(viewport);
@@ -287,13 +319,19 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   function renderOverlays(): void {
     if (isDestroyed) return;
     const cam = canvas.getCamera();
-    const customOverlays = options.renderCustomOverlays?.({
+    const overlayCtx: EditorOverlayContext = {
       doc,
       selectedIds: canvas.getSelectedIds(),
       camera: cam,
       zoom: cam.zoom,
       canvas,
-    });
+    };
+    const hostOverlays = options.renderCustomOverlays?.(overlayCtx) ?? [];
+    const pluginOverlays = pluginOverlayRenderers.flatMap((fn) => fn(overlayCtx));
+    const customOverlays =
+      hostOverlays.length > 0 || pluginOverlays.length > 0
+        ? [...hostOverlays, ...pluginOverlays]
+        : undefined;
     const overlays = computeEditorOverlays({
       doc,
       selectedId: canvas.getSelectedId(),
@@ -307,9 +345,38 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     overlayScene.innerHTML = overlays.join("");
   }
 
+  function renderGrid(): void {
+    if (isDestroyed) return;
+    const snapCfg = typeof options.snapping === "object" ? options.snapping : undefined;
+    const gridCfg = snapCfg?.grid;
+    const showGrid = gridCfg === true || (typeof gridCfg === "object" && gridCfg.showGrid === true);
+    if (!showGrid) {
+      if (gridScene.innerHTML !== "") {
+        gridScene.innerHTML = "";
+      }
+      return;
+    }
+    const gridSize = typeof gridCfg === "object" ? (gridCfg.size ?? 16) : 16;
+    const subdivisions = typeof gridCfg === "object" ? (gridCfg.subdivisions ?? 1) : 1;
+    const cam = canvas.getCamera();
+    const rect = svg.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : container.clientWidth || 1000;
+    const height = rect.height > 0 ? rect.height : container.clientHeight || 800;
+    const viewportBox = cameraToViewportBox(cam, width, height, gridSize * 2);
+    const instanceId = options.instanceId ?? canvas.getInstanceId() ?? "default";
+    gridScene.innerHTML = renderGridToSvg(
+      viewportBox,
+      cam.zoom,
+      gridSize,
+      instanceId,
+      subdivisions,
+    );
+  }
+
   function render(): void {
     if (isDestroyed) return;
     updateCameraTransform();
+    renderGrid();
     renderDocument();
     renderOverlays();
   }
@@ -373,7 +440,32 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   svg.addEventListener("wheel", onWheel, wheelOpts);
 
   function updateCursor(): void {
+    const customTool = customToolRegistry[activeTool];
+    if (!spacePressed && customTool?.cursor) {
+      svg.style.cursor = customTool.cursor;
+      return;
+    }
     svg.style.cursor = resolveToolCursor(activeTool, spacePressed);
+  }
+
+  function openInlineTextEditorForShape(shapeId: ShapeId): void {
+    const hitShape = doc.shapes[shapeId];
+    if (hitShape === undefined || hitShape.kind !== SHAPE_KINDS.text) return;
+    activeTextEditor?.close(true);
+    activeTextEditor = mountInlineTextEditor({
+      container,
+      shapeId,
+      box: absoluteBoundingBox(doc, hitShape),
+      camera: canvas.getCamera(),
+      initialText: hitShape.content ?? "",
+      onCommit: (id, text) => {
+        activeTextEditor = null;
+        execute([{ type: COMMANDS.setShapeContent, id, content: text }]);
+      },
+      onCancel: () => {
+        activeTextEditor = null;
+      },
+    });
   }
 
   const detachPointer = attachPointerListeners(
@@ -403,9 +495,13 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       nextShapeId: idSequence.nextShapeId,
       interceptPointerDown: options.interceptPointerDown,
       onDoubleClick: (hitId) => {
+        openInlineTextEditorForShape(hitId);
         options.onDoubleClick?.(hitId);
       },
       snapConfig: options.snapping,
+      aspectConstraintKey: options.aspectConstraintKey,
+      getCustomTool: (toolId) => customToolRegistry[toolId],
+      getEditor: () => editorApi,
       onError: handleError,
     },
     abortSignal,
@@ -443,6 +539,9 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       execute: (cmds) => execute(cmds),
       render: () => renderOverlays(),
       nextShapeId: idSequence.nextShapeId,
+      getPluginShortcuts: () => pluginShortcuts,
+      getEditor: () => editorApi,
+      openInlineTextEditor: openInlineTextEditorForShape,
       onError: handleError,
     },
     abortSignal,
@@ -508,7 +607,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     return true;
   }
 
-  return {
+  const editorApi: Editor = {
     container,
     svg,
     canvas,
@@ -604,6 +703,20 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
         ]);
       }
     },
+    alignShapes: (alignment: ShapeAlignment, ids?: readonly ShapeId[]) => {
+      const targetIds = ids ?? canvas.getSelectedIds();
+      const cmds = buildAlignCommands(doc, targetIds, alignment);
+      if (cmds.length > 0) {
+        execute(cmds);
+      }
+    },
+    distributeShapes: (axis: DistributeAxis, ids?: readonly ShapeId[]) => {
+      const targetIds = ids ?? canvas.getSelectedIds();
+      const cmds = buildDistributeCommands(doc, targetIds, axis);
+      if (cmds.length > 0) {
+        execute(cmds);
+      }
+    },
     execute,
     undo: () => applyHistory(undo(doc, history)),
     redo: () => applyHistory(redo(doc, history)),
@@ -639,6 +752,60 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     resetZoom: () => canvas.setCamera(DEFAULT_CAMERA),
     subscribe: (event, listener) => canvas.subscribe(event, listener),
     registerCustomShape,
+    use: (plugin: CanvasPlugin): (() => void) => {
+      if (plugin.shapes) {
+        for (const ext of plugin.shapes) {
+          registerCustomShape(ext);
+        }
+      }
+      if (plugin.tools) {
+        for (const t of plugin.tools) {
+          customToolRegistry[t.id] = t;
+        }
+      }
+      if (plugin.shortcuts) {
+        pluginShortcuts.push(...plugin.shortcuts);
+      }
+      if (plugin.renderOverlays) {
+        pluginOverlayRenderers.push(plugin.renderOverlays);
+      }
+      if (plugin.toolbarItems) {
+        pluginToolbarItems.push(...plugin.toolbarItems);
+      }
+      const userTeardown = plugin.setup?.(editorApi);
+      const teardown = (): void => {
+        if (plugin.tools) {
+          for (const t of plugin.tools) {
+            delete customToolRegistry[t.id];
+          }
+        }
+        if (plugin.shortcuts) {
+          for (const s of plugin.shortcuts) {
+            const idx = pluginShortcuts.indexOf(s);
+            if (idx >= 0) pluginShortcuts.splice(idx, 1);
+          }
+        }
+        if (plugin.renderOverlays) {
+          const idx = pluginOverlayRenderers.indexOf(plugin.renderOverlays);
+          if (idx >= 0) pluginOverlayRenderers.splice(idx, 1);
+        }
+        if (plugin.toolbarItems) {
+          for (const item of plugin.toolbarItems) {
+            const idx = pluginToolbarItems.indexOf(item);
+            if (idx >= 0) pluginToolbarItems.splice(idx, 1);
+          }
+        }
+        if (typeof userTeardown === "function") {
+          userTeardown();
+        }
+        renderOverlays();
+      };
+      pluginTeardowns.push(teardown);
+      toolbarDom?.sync();
+      renderOverlays();
+      return teardown;
+    },
+    getToolbarItems: () => resolveToolbarItems(editorApi, pluginToolbarItems, options.toolbar),
     getCustomShape: (kind: CustomShapeKind | string) => customShapeRegistry[kind],
     getCustomShapes: () => Object.values(customShapeRegistry),
     insertCustomShape: (
@@ -664,7 +831,19 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     },
     render,
     destroy: () => {
+      if (isDestroyed) return;
       isDestroyed = true;
+      toolbarDom?.destroy();
+      toolbarDom = null;
+      unsubToolbarTool();
+      unsubToolbarHistory();
+      unsubToolbarSelection();
+      for (const teardown of [...pluginTeardowns]) {
+        teardown();
+      }
+      pluginTeardowns.length = 0;
+      activeTextEditor?.close(false);
+      activeTextEditor = null;
       if (abortController !== null) {
         abortController.abort();
       }
@@ -681,4 +860,29 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       if (container.contains(svg)) container.removeChild(svg);
     },
   };
+
+  if (options.plugins) {
+    for (const plugin of options.plugins) {
+      editorApi.use(plugin);
+    }
+  }
+
+  const isToolbarEnabled =
+    options.toolbar === true ||
+    (typeof options.toolbar === "object" && options.toolbar.enabled !== false);
+  toolbarDom = isToolbarEnabled
+    ? mountToolbarDom(container, () => editorApi.getToolbarItems(), options.toolbar)
+    : null;
+
+  const unsubToolbarTool = canvas.subscribe(CONTROLLER_EVENTS.toolChanged, () => {
+    toolbarDom?.sync();
+  });
+  const unsubToolbarHistory = canvas.subscribe(CONTROLLER_EVENTS.historyChanged, () => {
+    toolbarDom?.sync();
+  });
+  const unsubToolbarSelection = canvas.subscribe(CONTROLLER_EVENTS.selectionChanged, () => {
+    toolbarDom?.sync();
+  });
+
+  return editorApi;
 }

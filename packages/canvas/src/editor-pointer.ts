@@ -2,6 +2,7 @@ import { type BoundingBox, CAPABILITIES, type Point, type ShapeId } from "@open-
 import {
   absoluteBoundingBox,
   buildChildIndex,
+  COMMANDS,
   type ChildIndex,
   type Command,
   type Document,
@@ -9,7 +10,16 @@ import {
 import type { CanvasController } from "./create-canvas";
 import { CANVAS_EVENTS } from "./events";
 import { GESTURE_KINDS, type GestureKind } from "./gestures";
-import { normalizeBox, unionBoxes } from "./geometry";
+import {
+  constrainLineAngle45,
+  constrainPointSquare,
+  constrainResizePoint,
+  normalizeBox,
+  rotatePointAround,
+  unionBoxes,
+} from "./geometry";
+import { HANDLES } from "./handles";
+import { pickHandle, pickRotateHandle } from "./hit-test";
 import { STATES } from "./states";
 import { TOOLS, type ToolId } from "./tools";
 import {
@@ -29,6 +39,8 @@ import {
 
 import { cameraToViewportBox } from "./camera";
 import type { SnapConfig } from "./editor-types";
+import type { Editor } from "./editor-types";
+import type { CustomToolDefinition } from "./plugin";
 import { resolvePointerSnap } from "./snap-solver";
 
 export const DRAG_THRESHOLD_PX = 3;
@@ -50,6 +62,9 @@ export interface PointerBindingContext {
   readonly nextShapeId: (doc?: Document) => ShapeId;
   readonly onDoubleClick?: ((shapeId: ShapeId) => void) | undefined;
   readonly snapConfig?: SnapConfig | boolean | undefined;
+  readonly aspectConstraintKey?: "shift" | "ctrl" | undefined;
+  readonly getCustomTool?: ((toolId: ToolId) => CustomToolDefinition | undefined) | undefined;
+  readonly getEditor?: (() => Editor) | undefined;
   readonly interceptPointerDown?:
     | ((
         event: PointerEvent,
@@ -90,6 +105,122 @@ export function attachPointerListeners(
     null;
   let cachedChildIndex: ChildIndex | null = null;
   let touchTracker = createTouchTracker();
+  let activeCustomToolId: ToolId | null = null;
+
+  function computeRotationAngle(
+    box: BoundingBox,
+    startWorld: Point,
+    currWorld: Point,
+    initialRotation: number,
+    constrain: boolean,
+  ): number {
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const startAngle = Math.atan2(startWorld.y - cy, startWorld.x - cx);
+    const currAngle = Math.atan2(currWorld.y - cy, currWorld.x - cx);
+    const deltaDeg = ((currAngle - startAngle) * 180) / Math.PI;
+    const rawDeg = initialRotation + deltaDeg;
+    return constrain ? Math.round(rawDeg / 15) * 15 : rawDeg;
+  }
+
+  function toLocalResizePoint(doc: Document, g: ActiveGesture, worldPoint: Point): Point {
+    if (g.kind !== GESTURE_KINDS.resize || g.shapeIds.length !== 1 || g.originalBox === null) {
+      return worldPoint;
+    }
+    const shape = doc.shapes[g.shapeIds[0]!];
+    const rotation = shape?.rotation ?? 0;
+    if (rotation === 0) return worldPoint;
+    return rotatePointAround(
+      worldPoint,
+      {
+        x: g.originalBox.x + g.originalBox.width / 2,
+        y: g.originalBox.y + g.originalBox.height / 2,
+      },
+      -rotation,
+    );
+  }
+
+  function isSnapDisabledForEvent(event: PointerEvent): boolean {
+    return (
+      event.altKey ||
+      ctx.snapConfig === false ||
+      (typeof ctx.snapConfig === "object" && ctx.snapConfig.enabled === false)
+    );
+  }
+
+  function resolveConstrainedWorld(
+    event: PointerEvent,
+    gesture: ActiveGesture,
+    baseWorld: Point,
+    tool: ToolId,
+  ): Point {
+    const active = ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
+    if (!active) return baseWorld;
+    if (gesture.kind === GESTURE_KINDS.draw) {
+      if (tool === TOOLS.drawLine) {
+        return constrainLineAngle45(gesture.startWorld, baseWorld);
+      }
+      if (tool !== TOOLS.drawPenPath && tool !== TOOLS.drawText) {
+        return constrainPointSquare(gesture.startWorld, baseWorld);
+      }
+    }
+    if (
+      gesture.kind === GESTURE_KINDS.resize &&
+      gesture.originalBox !== null &&
+      gesture.handleId !== null
+    ) {
+      return constrainResizePoint(gesture.originalBox, gesture.handleId, baseWorld);
+    }
+    return baseWorld;
+  }
+
+  function computeSnapForPointer(
+    mode: "move" | "resize" | "draw",
+    rawWorld: Point,
+    originalBox: BoundingBox | null,
+    startWorld: Point,
+    handleId: ActiveGesture["handleId"],
+    shapeIds: readonly ShapeId[],
+  ) {
+    const rect = cachedRect ?? svg.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : 1000;
+    const height = rect.height > 0 ? rect.height : 800;
+    const viewportBox = cameraToViewportBox(canvas.getCamera(), width, height, 64);
+    const thresholdPx =
+      typeof ctx.snapConfig === "object" && ctx.snapConfig.thresholdPx !== undefined
+        ? ctx.snapConfig.thresholdPx
+        : undefined;
+    const snapToShapes =
+      typeof ctx.snapConfig === "object" && ctx.snapConfig.shapes !== undefined
+        ? ctx.snapConfig.shapes
+        : undefined;
+    const gridCfg = typeof ctx.snapConfig === "object" ? ctx.snapConfig.grid : undefined;
+    const gridSize =
+      gridCfg === true
+        ? 16
+        : typeof gridCfg === "object" && gridCfg.enabled !== false
+          ? (gridCfg.size ?? 16)
+          : undefined;
+    const priority = typeof ctx.snapConfig === "object" ? ctx.snapConfig.priority : undefined;
+    const currentDoc = getDoc();
+    return resolvePointerSnap({
+      mode,
+      rawWorld,
+      originalBox,
+      startWorld,
+      handleId,
+      movingShapeIds: shapeIds,
+      doc: currentDoc,
+      spatialIndex: canvas.getSpatialIndex(currentDoc),
+      viewportBox,
+      zoom: canvas.getCamera().zoom,
+      thresholdPx,
+      snapToShapes,
+      gridSize,
+      priority,
+      childIndex: cachedChildIndex ?? undefined,
+    });
+  }
 
   function screenPoint(event: MouseEvent | PointerEvent | WheelEvent): Point {
     const rect = cachedRect ?? svg.getBoundingClientRect();
@@ -136,6 +267,22 @@ export function attachPointerListeners(
       return;
     }
 
+    const customTool = ctx.getCustomTool?.(tool);
+    if (customTool && event.button === 0 && !getSpacePressed() && ctx.getEditor) {
+      if (
+        customTool.onPointerDown?.(event, {
+          world,
+          screen,
+          canvas,
+          doc,
+          editor: ctx.getEditor(),
+        })
+      ) {
+        activeCustomToolId = tool;
+        return;
+      }
+    }
+
     const now = Date.now();
     const dt = now - lastDownTime;
     const dist = Math.hypot(screen.x - lastDownPos.x, screen.y - lastDownPos.y);
@@ -147,12 +294,23 @@ export function attachPointerListeners(
     const selectedId = canvas.getSelectedId();
 
     let handle = null;
+    let rotateHandleHit = false;
+    let initialRotation = 0;
     let originalBox: BoundingBox | null = null;
     if (selectedIds.length === 1) {
       const shape = doc.shapes[selectedIds[0]!];
-      if (shape !== undefined && canvas.hasCapability(shape.kind, CAPABILITIES.resizable)) {
+      if (shape !== undefined) {
         originalBox = absoluteBoundingBox(doc, shape);
-        handle = canvas.pickHandle(originalBox, screen);
+        if (
+          canvas.hasCapability(shape.kind, CAPABILITIES.rotatable) &&
+          pickRotateHandle(canvas.getCamera(), originalBox, screen, shape.rotation ?? 0)
+        ) {
+          rotateHandleHit = true;
+          initialRotation = shape.rotation ?? 0;
+          handle = HANDLES.n;
+        } else if (canvas.hasCapability(shape.kind, CAPABILITIES.resizable)) {
+          handle = pickHandle(canvas.getCamera(), originalBox, screen, shape.rotation ?? 0);
+        }
       }
     } else if (selectedIds.length > 1) {
       const allResizable = selectedIds.every((id) => {
@@ -217,7 +375,9 @@ export function attachPointerListeners(
         : state.stateId === STATES.drawingShape
           ? GESTURE_KINDS.draw
           : state.stateId === STATES.pointingHandle
-            ? GESTURE_KINDS.resize
+            ? rotateHandleHit
+              ? GESTURE_KINDS.rotate
+              : GESTURE_KINDS.resize
             : state.stateId === STATES.pointingShape
               ? GESTURE_KINDS.move
               : state.stateId === STATES.selecting
@@ -258,26 +418,55 @@ export function attachPointerListeners(
       }
     }
 
+    let effectiveStartWorld = world;
+    let initialSnapGuides = undefined;
+    if (
+      kind === GESTURE_KINDS.draw &&
+      tool !== TOOLS.drawPenPath &&
+      !isSnapDisabledForEvent(event)
+    ) {
+      const snapRes = computeSnapForPointer("draw", world, null, world, null, []);
+      effectiveStartWorld = snapRes.snappedWorld;
+      initialSnapGuides = snapRes.guides;
+    }
+
     setGesture({
       pointerId: event.pointerId,
       kind,
       startScreen: screen,
-      startWorld: world,
+      startWorld: effectiveStartWorld,
       shapeIds,
       handleId: state.activeHandleId,
       originalBox,
       parentHit: hit,
       targetShapeId: selectedId,
-      points: [world],
+      points: [effectiveStartWorld],
+      ...(rotateHandleHit ? { initialRotation, currentRotation: initialRotation } : {}),
+      ...(initialSnapGuides !== undefined ? { snapGuides: initialSnapGuides } : {}),
     });
     hasPassedDragThreshold = false;
     lastScreen = screen;
-    setLastWorld(world);
+    setLastWorld(effectiveStartWorld);
     render();
   }
 
   function onPointerMove(event: PointerEvent): void {
     const screen = screenPoint(event);
+    if (activeCustomToolId !== null && ctx.getEditor) {
+      const customTool = ctx.getCustomTool?.(activeCustomToolId);
+      const world = canvas.screenToWorld(screen);
+      if (
+        customTool?.onPointerMove?.(event, {
+          world,
+          screen,
+          canvas,
+          doc: getDoc(),
+          editor: ctx.getEditor(),
+        })
+      ) {
+        return;
+      }
+    }
     if (event.pointerType === "touch") {
       if (touchTracker.pointers.size === 2 && touchTracker.pointers.has(event.pointerId)) {
         const res = updateTouchPointer(touchTracker, event.pointerId, screen);
@@ -330,10 +519,7 @@ export function attachPointerListeners(
     let effectiveWorld = world;
     let snapGuides = gesture.snapGuides ?? [];
 
-    const isSnapDisabled =
-      event.altKey ||
-      ctx.snapConfig === false ||
-      (typeof ctx.snapConfig === "object" && ctx.snapConfig.enabled === false);
+    const isSnapDisabled = isSnapDisabledForEvent(event);
 
     const isSnappableGesture =
       gesture.kind === GESTURE_KINDS.move ||
@@ -347,39 +533,42 @@ export function attachPointerListeners(
           : gesture.kind === GESTURE_KINDS.draw
             ? "draw"
             : "move";
-      const rect = cachedRect ?? svg.getBoundingClientRect();
-      const width = rect.width > 0 ? rect.width : 1000;
-      const height = rect.height > 0 ? rect.height : 800;
-      const viewportBox = cameraToViewportBox(canvas.getCamera(), width, height, 64);
-      const thresholdPx =
-        typeof ctx.snapConfig === "object" && ctx.snapConfig.thresholdPx !== undefined
-          ? ctx.snapConfig.thresholdPx
-          : undefined;
-
-      const snapRes = resolvePointerSnap({
+      const snapRes = computeSnapForPointer(
         mode,
-        rawWorld: world,
-        originalBox: gesture.originalBox,
-        startWorld: gesture.startWorld,
-        handleId: gesture.handleId,
-        movingShapeIds: gesture.shapeIds,
-        doc: getDoc(),
-        spatialIndex: canvas.getSpatialIndex(getDoc()),
-        viewportBox,
-        zoom: canvas.getCamera().zoom,
-        thresholdPx,
-        childIndex: cachedChildIndex ?? undefined,
-      });
+        world,
+        gesture.originalBox,
+        gesture.startWorld,
+        gesture.handleId,
+        gesture.shapeIds,
+      );
       effectiveWorld = snapRes.snappedWorld;
       snapGuides = snapRes.guides;
     } else if (isSnapDisabled && snapGuides.length > 0) {
       snapGuides = [];
     }
 
+    effectiveWorld = resolveConstrainedWorld(event, gesture, effectiveWorld, getTool());
+    if (gesture.kind === GESTURE_KINDS.resize) {
+      effectiveWorld = toLocalResizePoint(getDoc(), gesture, effectiveWorld);
+    }
+
+    let nextRotation = gesture.currentRotation;
+    if (gesture.kind === GESTURE_KINDS.rotate && gesture.originalBox !== null) {
+      const constraintActive = ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
+      nextRotation = computeRotationAngle(
+        gesture.originalBox,
+        gesture.startWorld,
+        world,
+        gesture.initialRotation ?? 0,
+        constraintActive,
+      );
+    }
+
     setGesture({
       ...gesture,
       snapGuides,
       snappedWorld: effectiveWorld,
+      ...(nextRotation !== undefined ? { currentRotation: nextRotation } : {}),
       ...(gesture.kind === GESTURE_KINDS.draw && getTool() === TOOLS.drawPenPath
         ? { points: [...gesture.points, world] }
         : {}),
@@ -390,6 +579,23 @@ export function attachPointerListeners(
   }
 
   function onPointerUp(event: PointerEvent): void {
+    if (activeCustomToolId !== null && ctx.getEditor) {
+      const customTool = ctx.getCustomTool?.(activeCustomToolId);
+      activeCustomToolId = null;
+      const screen = screenPoint(event);
+      const world = canvas.screenToWorld(screen);
+      if (
+        customTool?.onPointerUp?.(event, {
+          world,
+          screen,
+          canvas,
+          doc: getDoc(),
+          editor: ctx.getEditor(),
+        })
+      ) {
+        return;
+      }
+    }
     const wasPinching = touchTracker.pointers.size >= 2;
     if (event.pointerType === "touch") {
       touchTracker = removeTouchPointer(touchTracker, event.pointerId);
@@ -419,7 +625,30 @@ export function attachPointerListeners(
     const screen = screenPoint(event);
     const world = canvas.screenToWorld(screen);
     const before = canvas.getMachineState().stateId;
-    const commitWorld = gesture.snappedWorld ?? world;
+    const isSnappableGesture =
+      gesture.kind === GESTURE_KINDS.move ||
+      gesture.kind === GESTURE_KINDS.resize ||
+      (gesture.kind === GESTURE_KINDS.draw && tool !== TOOLS.drawPenPath);
+    let commitWorld = world;
+    if (hasPassedDragThreshold && isSnappableGesture && !isSnapDisabledForEvent(event)) {
+      const mode =
+        gesture.kind === GESTURE_KINDS.resize
+          ? "resize"
+          : gesture.kind === GESTURE_KINDS.draw
+            ? "draw"
+            : "move";
+      commitWorld = computeSnapForPointer(
+        mode,
+        world,
+        gesture.originalBox,
+        gesture.startWorld,
+        gesture.handleId,
+        gesture.shapeIds,
+      ).snappedWorld;
+    }
+    if (hasPassedDragThreshold) {
+      commitWorld = resolveConstrainedWorld(event, gesture, commitWorld, tool);
+    }
 
     canvas.dispatch({
       type: CANVAS_EVENTS.pointerUp,
@@ -429,12 +658,39 @@ export function attachPointerListeners(
 
     try {
       if (hasPassedDragThreshold) {
-        if (before === STATES.draggingShape && gesture.shapeIds.length > 0) {
+        if (
+          gesture.kind === GESTURE_KINDS.rotate &&
+          gesture.originalBox !== null &&
+          gesture.shapeIds.length === 1
+        ) {
+          const constraintActive =
+            ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
+          const finalDeg = computeRotationAngle(
+            gesture.originalBox,
+            gesture.startWorld,
+            world,
+            gesture.initialRotation ?? 0,
+            constraintActive,
+          );
+          execute([
+            {
+              type: COMMANDS.setShapeRotation,
+              id: gesture.shapeIds[0]!,
+              rotation: finalDeg,
+            },
+          ]);
+        } else if (before === STATES.draggingShape && gesture.shapeIds.length > 0) {
           commitDragGesture(doc, gesture, commitWorld, execute, ctx.nestingMode, (kind) =>
             canvas.hasCapability(kind, CAPABILITIES.container),
           );
         } else if (before === STATES.resizingShape) {
-          commitResizeGesture(doc, canvas, gesture, commitWorld, execute);
+          commitResizeGesture(
+            doc,
+            canvas,
+            gesture,
+            toLocalResizePoint(doc, gesture, commitWorld),
+            execute,
+          );
         } else if (before === STATES.drawingShape) {
           commitDrawGesture(
             doc,

@@ -2,6 +2,7 @@
 // Provides sub-millisecond leaf mutation and ancestor box updates without full tree rebuilds.
 import { SHAPE_KINDS, type BoundingBox, type ShapeId } from "@open-draw/contracts";
 import { absoluteBoundingBox, isCustomShape, subtreeOf, type Document } from "@open-draw/document";
+import { rotatedBoundingBox } from "../geometry";
 import {
   computeEnclosingFromItems,
   computeEnclosingFromNodes,
@@ -191,7 +192,8 @@ export function findIncrementalSpatialChanges(
       bPrev.x !== bNext.x ||
       bPrev.y !== bNext.y ||
       bPrev.width !== bNext.width ||
-      bPrev.height !== bNext.height
+      bPrev.height !== bNext.height ||
+      sPrev.rotation !== sNext.rotation
     ) {
       directlyChanged.push(id);
       if (directlyChanged.length > maxBatch) {
@@ -244,8 +246,14 @@ export function updateSpatialIndexFromDocument(
     const prevShape = prevDoc.shapes[id];
     if (nextShape === undefined || prevShape === undefined) return null;
 
-    const nextAbsBox = absoluteBoundingBox(nextDoc, nextShape);
-    const prevAbsBox = absoluteBoundingBox(prevDoc, prevShape);
+    const nextAbsBox = rotatedBoundingBox(
+      absoluteBoundingBox(nextDoc, nextShape),
+      nextShape.rotation ?? 0,
+    );
+    const prevAbsBox = rotatedBoundingBox(
+      absoluteBoundingBox(prevDoc, prevShape),
+      prevShape.rotation ?? 0,
+    );
 
     const nextIndex = updateSpatialIndexItem(
       currentIndex,

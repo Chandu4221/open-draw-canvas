@@ -98,6 +98,8 @@ export interface ActiveGesture {
   readonly points: readonly Point[];
   readonly snapGuides?: readonly SnapGuide[] | undefined;
   readonly snappedWorld?: Point | undefined;
+  readonly initialRotation?: number | undefined;
+  readonly currentRotation?: number | undefined;
 }
 
 export type NestingMode = "off" | "containers-only";

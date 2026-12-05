@@ -11,6 +11,7 @@ import type { SetShapeContent } from "./set-shape-content";
 import type { DuplicateShapes } from "./duplicate-shapes";
 import type { SetShapePluginData } from "./set-shape-plugin-data";
 import type { ReorderShapes } from "./reorder-shapes";
+import type { SetShapeRotation } from "./set-shape-rotation";
 
 export { COMMANDS } from "./registry";
 export type { CommandId } from "./registry";
@@ -36,6 +37,8 @@ export type { SetShapePluginData } from "./set-shape-plugin-data";
 export { applySetShapePluginData } from "./set-shape-plugin-data";
 export type { ReorderShapes, ReorderOperation } from "./reorder-shapes";
 export { applyReorderShapes, REORDER_OPERATIONS } from "./reorder-shapes";
+export type { SetShapeRotation } from "./set-shape-rotation";
+export { applySetShapeRotation, normalizeRotationDegrees } from "./set-shape-rotation";
 
 export type Command =
   | CreateShape
@@ -48,7 +51,8 @@ export type Command =
   | SetShapeContent
   | DuplicateShapes
   | SetShapePluginData
-  | ReorderShapes;
+  | ReorderShapes
+  | SetShapeRotation;
 
 export interface CommandResult {
   readonly document: Document;

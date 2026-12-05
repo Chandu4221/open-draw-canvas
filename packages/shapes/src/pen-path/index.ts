@@ -9,6 +9,7 @@ export const PEN_PATH_KIND = SHAPE_KINDS.penPath;
 export const PEN_PATH_CAPABILITIES: readonly CapabilityId[] = Object.freeze([
   CAPABILITIES.resizable,
   CAPABILITIES.movable,
+  CAPABILITIES.rotatable,
   CAPABILITIES.freehandPath,
 ]);
 

@@ -1,7 +1,7 @@
 /// @open-draw/canvas — public SDK contract surface.
 /// Pure interaction core and batteries-included visual canvas controller.
 
-export const CANVAS_VERSION = "0.10.0" as const;
+export const CANVAS_VERSION = "0.11.0" as const;
 
 export {
   type Camera,
@@ -49,6 +49,7 @@ export {
   type SnapGuide,
   type SnapResult,
   type SnapOptions,
+  type SnapPriority,
   type SnapEdgeConstraints,
   ALL_SNAP_EDGES,
   HANDLE_SNAP_EDGES,
@@ -57,14 +58,25 @@ export {
   resolvePointerSnap,
   type PointerSnapContext,
   snapGuidesToSvg,
+  renderGridToSvg,
 } from "./snap-solver";
 
-export type { SnapConfig } from "./editor-types";
+export type {
+  GridSnapConfig,
+  ResolvedToolbarItem,
+  SnapConfig,
+  ToolbarConfig,
+  ToolbarPosition,
+} from "./editor-types";
+export type { DistributeAxis, ShapeAlignment } from "./editor-layout";
 
 export { CanvasError, CANVAS_ERRORS, type CanvasErrorCode } from "./errors";
 
 export {
   MIN_SHAPE_SIZE,
+  constrainLineAngle45,
+  constrainPointSquare,
+  constrainResizePoint,
   flipHandle,
   normalizeBox,
   resizeBox,
@@ -141,7 +153,22 @@ export {
 
 export { type CanvasStateId, STATES } from "./states";
 
-export { TOOLS, type ToolId } from "./tools";
+export {
+  TOOLS,
+  isValidCustomToolId,
+  parseCustomToolId,
+  type BuiltinToolId,
+  type CustomToolId,
+  type ToolId,
+} from "./tools";
+
+export type {
+  CanvasPlugin,
+  CustomToolDefinition,
+  PluginShortcut,
+  PluginToolPointerContext,
+  ToolbarItemDescriptor,
+} from "./plugin";
 
 export { type CanvasController, type CanvasOptions, createCanvas } from "./create-canvas";
 

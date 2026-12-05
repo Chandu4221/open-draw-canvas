@@ -8,6 +8,7 @@ export const LINE_KIND = SHAPE_KINDS.line;
 export const LINE_CAPABILITIES: readonly CapabilityId[] = Object.freeze([
   CAPABILITIES.resizable,
   CAPABILITIES.movable,
+  CAPABILITIES.rotatable,
 ]);
 
 export function distanceToSegment(p: Point, a: Point, b: Point): number {

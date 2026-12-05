@@ -20,6 +20,7 @@ function extractAffectedShapeIds(command: Command): readonly ShapeId[] | null {
     case COMMANDS.setShapeContent:
     case COMMANDS.setShapeLabel:
     case COMMANDS.setShapePluginData:
+    case COMMANDS.setShapeRotation:
     case COMMANDS.setShapeStyle:
       return [command.id];
     case COMMANDS.duplicateShapes:

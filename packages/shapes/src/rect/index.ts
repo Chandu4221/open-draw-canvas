@@ -8,6 +8,7 @@ export const RECT_KIND = SHAPE_KINDS.rect;
 export const RECT_CAPABILITIES: readonly CapabilityId[] = Object.freeze([
   CAPABILITIES.resizable,
   CAPABILITIES.movable,
+  CAPABILITIES.rotatable,
   CAPABILITIES.textLabel,
 ]);
 

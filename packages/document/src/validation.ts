@@ -2,6 +2,7 @@
 // Hand-rolled on purpose — zero runtime dependencies in the document core.
 import type { BoundingBox, CustomShapeKind, Point, ShapeId, ShapeKind } from "@open-draw/contracts";
 import {
+  ARROW_STYLE_VALUES,
   MAX_COORDINATE_BOUND,
   MAX_DOCUMENT_SHAPE_COUNT,
   MAX_PEN_PATH_POINTS,
@@ -132,6 +133,9 @@ function parseShape(value: unknown): Shape {
   if (value.fillStyle !== undefined) {
     fillStyle = parseFillStyle(value.fillStyle);
   }
+  if (value.rotation !== undefined && !isFiniteNumber(value.rotation)) {
+    throw new DocumentError("invalidShape", "rotation must be a finite number when present");
+  }
   const meta = parseMeta(value.meta);
   const base = {
     id,
@@ -144,6 +148,7 @@ function parseShape(value: unknown): Shape {
     ...(stroke === undefined ? {} : { stroke }),
     ...(strokeWidth === undefined ? {} : { strokeWidth }),
     ...(fillStyle === undefined ? {} : { fillStyle }),
+    ...(value.rotation === undefined ? {} : { rotation: value.rotation }),
     meta,
   };
 
@@ -152,7 +157,26 @@ function parseShape(value: unknown): Shape {
   if (kind === SHAPE_KINDS.line) {
     const start = parsePoint(value.start, "line start");
     const end = parsePoint(value.end, "line end");
-    return { ...base, kind, start, end } as Shape;
+    if (
+      value.startArrow !== undefined &&
+      (typeof value.startArrow !== "string" || !ARROW_STYLE_VALUES.has(value.startArrow))
+    ) {
+      throw new DocumentError("invalidShape", `invalid startArrow: ${String(value.startArrow)}`);
+    }
+    if (
+      value.endArrow !== undefined &&
+      (typeof value.endArrow !== "string" || !ARROW_STYLE_VALUES.has(value.endArrow))
+    ) {
+      throw new DocumentError("invalidShape", `invalid endArrow: ${String(value.endArrow)}`);
+    }
+    return {
+      ...base,
+      kind,
+      start,
+      end,
+      ...(value.startArrow === undefined ? {} : { startArrow: value.startArrow }),
+      ...(value.endArrow === undefined ? {} : { endArrow: value.endArrow }),
+    } as Shape;
   }
   if (kind === SHAPE_KINDS.penPath) {
     if (!Array.isArray(value.points)) {

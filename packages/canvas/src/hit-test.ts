@@ -8,6 +8,7 @@ import {
   type Document,
 } from "@open-draw/document";
 import { worldToScreen, type Camera } from "./camera";
+import { rotatePointAround } from "./geometry";
 import { HANDLES, type HandleId } from "./handles";
 import type { ShapeKindRegistry } from "./register-shape-kind";
 import {
@@ -17,6 +18,7 @@ import {
 } from "./spatial/spatial-index";
 
 export const HANDLE_PICK_RADIUS_PX = 8;
+export const ROTATE_HANDLE_OFFSET_PX = 24;
 
 export function pointInBox(box: BoundingBox, point: Point): boolean {
   return (
@@ -69,6 +71,30 @@ export function pickShapesInBox(
   return result;
 }
 
+function hitTestShapeInWorld(
+  document: Document,
+  shape: Document["shapes"][ShapeId],
+  worldBox: BoundingBox,
+  worldPoint: Point,
+  registry?: ShapeKindRegistry,
+): boolean {
+  const rotation = shape.rotation ?? 0;
+  const hitBox = rotation !== 0 ? absoluteBoundingBox(document, shape) : worldBox;
+  const testPoint =
+    rotation !== 0
+      ? rotatePointAround(
+          worldPoint,
+          { x: hitBox.x + hitBox.width / 2, y: hitBox.y + hitBox.height / 2 },
+          -rotation,
+        )
+      : worldPoint;
+  const customTester = registry?.get(shape.kind)?.hitTest;
+  if (customTester !== undefined) {
+    return customTester(hitBox, shape, testPoint);
+  }
+  return pointInBox(hitBox, testPoint);
+}
+
 export function pickShape(
   document: Document,
   worldPoint: Point,
@@ -79,13 +105,10 @@ export function pickShape(
     const candidates = querySpatialIndexPoint(spatialIndex, worldPoint, 8);
     for (const item of candidates) {
       const shape = document.shapes[item.id];
-      if (shape === undefined) continue;
-      const customTester = registry?.get(shape.kind)?.hitTest;
-      if (customTester !== undefined) {
-        if (customTester(item.box, shape, worldPoint)) {
-          return shape.id;
-        }
-      } else if (pointInBox(item.box, worldPoint)) {
+      if (
+        shape !== undefined &&
+        hitTestShapeInWorld(document, shape, item.box, worldPoint, registry)
+      ) {
         return shape.id;
       }
     }
@@ -96,22 +119,39 @@ export function pickShape(
   for (let index = ordered.length - 1; index >= 0; index -= 1) {
     const shape = ordered[index]!;
     const box = absoluteBoundingBox(document, shape);
-    const customTester = registry?.get(shape.kind)?.hitTest;
-    if (customTester !== undefined) {
-      if (customTester(box, shape, worldPoint)) {
-        return shape.id;
-      }
-    } else if (pointInBox(box, worldPoint)) {
+    if (hitTestShapeInWorld(document, shape, box, worldPoint, registry)) {
       return shape.id;
     }
   }
   return null;
 }
 
+export function pickRotateHandle(
+  camera: Camera,
+  worldBox: BoundingBox,
+  screenPoint: Point,
+  rotation = 0,
+): boolean {
+  const zoom = camera.zoom > 0 ? camera.zoom : 1;
+  const cx = worldBox.x + worldBox.width / 2;
+  const cy = worldBox.y + worldBox.height / 2;
+  const unrotatedHandle: Point = {
+    x: cx,
+    y: worldBox.y - ROTATE_HANDLE_OFFSET_PX / zoom,
+  };
+  const worldHandle =
+    rotation !== 0
+      ? rotatePointAround(unrotatedHandle, { x: cx, y: cy }, rotation)
+      : unrotatedHandle;
+  const hs = worldToScreen(camera, worldHandle);
+  return Math.hypot(screenPoint.x - hs.x, screenPoint.y - hs.y) <= HANDLE_PICK_RADIUS_PX;
+}
+
 export function pickHandle(
   camera: Camera,
   worldBox: BoundingBox,
   screenPoint: Point,
+  rotation = 0,
 ): HandleId | null {
   const midX = worldBox.x + worldBox.width / 2;
   const midY = worldBox.y + worldBox.height / 2;
@@ -129,7 +169,9 @@ export function pickHandle(
     [HANDLES.e, { x: right, y: midY }],
   ];
   for (const [handle, position] of handles) {
-    const onScreen = worldToScreen(camera, position);
+    const worldPos =
+      rotation !== 0 ? rotatePointAround(position, { x: midX, y: midY }, rotation) : position;
+    const onScreen = worldToScreen(camera, worldPos);
     if (
       Math.abs(onScreen.x - screenPoint.x) <= HANDLE_PICK_RADIUS_PX &&
       Math.abs(onScreen.y - screenPoint.y) <= HANDLE_PICK_RADIUS_PX

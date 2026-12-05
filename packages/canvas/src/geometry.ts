@@ -180,3 +180,97 @@ export function resizeBoxWithHandle(
     handle: flipHandle(handle, flippedX, flippedY),
   };
 }
+
+export function constrainPointSquare(start: Point, end: Point): Point {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const side = Math.max(Math.abs(dx), Math.abs(dy));
+  return {
+    x: start.x + (dx >= 0 ? side : -side),
+    y: start.y + (dy >= 0 ? side : -side),
+  };
+}
+
+export function constrainLineAngle45(start: Point, end: Point): Point {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0) return end;
+  const angle = Math.atan2(dy, dx);
+  const step = Math.PI / 4;
+  const snappedAngle = Math.round(angle / step) * step;
+  return {
+    x: start.x + Math.cos(snappedAngle) * dist,
+    y: start.y + Math.sin(snappedAngle) * dist,
+  };
+}
+
+export function constrainResizePoint(
+  original: BoundingBox,
+  handle: HandleId,
+  worldPoint: Point,
+): Point {
+  const isCorner =
+    handle === HANDLES.nw ||
+    handle === HANDLES.ne ||
+    handle === HANDLES.se ||
+    handle === HANDLES.sw;
+  if (!isCorner || original.width <= 0 || original.height <= 0) {
+    return worldPoint;
+  }
+  const anchorX =
+    handle === HANDLES.nw || handle === HANDLES.sw ? original.x + original.width : original.x;
+  const anchorY =
+    handle === HANDLES.nw || handle === HANDLES.ne ? original.y + original.height : original.y;
+
+  const dx = worldPoint.x - anchorX;
+  const dy = worldPoint.y - anchorY;
+  const scale = Math.max(Math.abs(dx) / original.width, Math.abs(dy) / original.height);
+
+  return {
+    x: anchorX + (dx >= 0 ? 1 : -1) * original.width * scale,
+    y: anchorY + (dy >= 0 ? 1 : -1) * original.height * scale,
+  };
+}
+
+export function rotatePointAround(point: Point, center: Point, degrees: number): Point {
+  if (!Number.isFinite(degrees) || degrees === 0) return point;
+  const rad = (degrees * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = point.x - center.x;
+  const dy = point.y - center.y;
+  return {
+    x: center.x + dx * cos - dy * sin,
+    y: center.y + dx * sin + dy * cos,
+  };
+}
+
+export function rotatedBoundingBox(box: BoundingBox, degrees: number): BoundingBox {
+  if (!Number.isFinite(degrees) || degrees === 0) return box;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const center = { x: cx, y: cy };
+  const corners = [
+    rotatePointAround({ x: box.x, y: box.y }, center, degrees),
+    rotatePointAround({ x: box.x + box.width, y: box.y }, center, degrees),
+    rotatePointAround({ x: box.x + box.width, y: box.y + box.height }, center, degrees),
+    rotatePointAround({ x: box.x, y: box.y + box.height }, center, degrees),
+  ];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const c of corners) {
+    if (c.x < minX) minX = c.x;
+    if (c.y < minY) minY = c.y;
+    if (c.x > maxX) maxX = c.x;
+    if (c.y > maxY) maxY = c.y;
+  }
+  return {
+    x: minX,
+    y: minY,
+    width: Math.max(MIN_SHAPE_SIZE, maxX - minX),
+    height: Math.max(MIN_SHAPE_SIZE, maxY - minY),
+  };
+}

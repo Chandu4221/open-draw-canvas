@@ -56,7 +56,13 @@ export function computeEditorOverlays(options: EditorOverlayOptions): readonly s
       ) {
         box = resizeBox(gesture.originalBox, gesture.handleId, lastWorld);
       }
-      overlays.push(selectionOverlayToSvg(box, zoom));
+      const overlayRotation =
+        gesture !== null &&
+        gesture.kind === GESTURE_KINDS.rotate &&
+        gesture.currentRotation !== undefined
+          ? gesture.currentRotation
+          : (shape.rotation ?? 0);
+      overlays.push(selectionOverlayToSvg(box, zoom, overlayRotation, true));
     }
   } else if (activeSelectedIds.length > 1) {
     const boxes: BoundingBox[] = [];

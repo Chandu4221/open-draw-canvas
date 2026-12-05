@@ -9,6 +9,7 @@ export const GROUP_CAPABILITIES: readonly CapabilityId[] = Object.freeze([
   CAPABILITIES.container,
   CAPABILITIES.resizable,
   CAPABILITIES.movable,
+  CAPABILITIES.rotatable,
 ]);
 
 export function hitTestGroup(box: BoundingBox, point: Point): boolean {
