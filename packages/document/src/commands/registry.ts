@@ -12,6 +12,7 @@ export const COMMANDS = {
   duplicateShapes: "DuplicateShapes",
   setShapePluginData: "SetShapePluginData",
   reorderShapes: "ReorderShapes",
+  setShapeRotation: "SetShapeRotation",
 } as const;
 
 export type CommandId = (typeof COMMANDS)[keyof typeof COMMANDS];

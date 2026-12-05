@@ -132,6 +132,9 @@ function parseShape(value: unknown): Shape {
   if (value.fillStyle !== undefined) {
     fillStyle = parseFillStyle(value.fillStyle);
   }
+  if (value.rotation !== undefined && !isFiniteNumber(value.rotation)) {
+    throw new DocumentError("invalidShape", "rotation must be a finite number when present");
+  }
   const meta = parseMeta(value.meta);
   const base = {
     id,
@@ -144,6 +147,7 @@ function parseShape(value: unknown): Shape {
     ...(stroke === undefined ? {} : { stroke }),
     ...(strokeWidth === undefined ? {} : { strokeWidth }),
     ...(fillStyle === undefined ? {} : { fillStyle }),
+    ...(value.rotation === undefined ? {} : { rotation: value.rotation }),
     meta,
   };
 

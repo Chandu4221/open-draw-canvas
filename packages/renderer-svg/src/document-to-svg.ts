@@ -148,6 +148,12 @@ export function shapeToSvg(shape: Shape, box: BoundingBox, options?: RenderOptio
     rendered = `${rendered}${clip}${text}`;
   }
 
+  if (shape.rotation !== undefined && Number.isFinite(shape.rotation) && shape.rotation !== 0) {
+    const cx = num(box.x + box.width / 2);
+    const cy = num(box.y + box.height / 2);
+    rendered = `<g transform="rotate(${shape.rotation} ${cx} ${cy})">${rendered}</g>`;
+  }
+
   return rendered;
 }
 

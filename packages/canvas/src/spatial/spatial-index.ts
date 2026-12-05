@@ -2,6 +2,7 @@
 // Provides O(log N + K) broad-phase spatial point and box queries over document bounding boxes.
 import { ROOT_ID, type BoundingBox, type Point, type ShapeId } from "@open-draw/contracts";
 import { absoluteBoundingBox, shapeListInOrder, type Document } from "@open-draw/document";
+import { rotatedBoundingBox } from "../geometry";
 
 export const SPATIAL_NODE_CAPACITY = 16;
 
@@ -321,9 +322,15 @@ export function buildSpatialIndexFromDocument(
       }
     }
     absOffsets.set(shape.id, { x: absX, y: absY });
+    const rawBox: BoundingBox = {
+      x: absX,
+      y: absY,
+      width: shape.boundingBox.width,
+      height: shape.boundingBox.height,
+    };
     items.push({
       id: shape.id,
-      box: { x: absX, y: absY, width: shape.boundingBox.width, height: shape.boundingBox.height },
+      box: shape.rotation ? rotatedBoundingBox(rawBox, shape.rotation) : rawBox,
       zIndex: index,
     });
   }

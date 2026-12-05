@@ -4,11 +4,11 @@
 
 **Blocked by:** 03: Shift-Constrained Aspect Ratio, Square/Circle & 45° Line Sizing
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Shapes accept an optional finite `rotation` in degrees (default `0`), validated at document boundaries and serialized cleanly in JSON.
-- [ ] Selecting a rotatable shape displays a rotation handle; dragging it rotates the shape around its box center, with `Shift` snapping to 15-degree increments.
-- [ ] Document rotation mutations execute through invertible commands so undo/redo restores exact prior angles.
-- [ ] Broad-phase R-Tree queries use the rotated-corner AABB and narrow-phase hit-testing evaluates points in the shape's unrotated local space.
-- [ ] SVG export renders rotated shapes accurately with `rotate(angle cx cy)` transforms.
-- [ ] All tests pass and `pnpm check` is green.
+- [x] Shapes accept an optional finite `rotation` in degrees (default `0`), validated at document boundaries and serialized cleanly in JSON.
+- [x] Selecting a rotatable shape displays a rotation handle; dragging it rotates the shape around its box center, with `Shift` snapping to 15-degree increments.
+- [x] Document rotation mutations execute through invertible commands so undo/redo restores exact prior angles.
+- [x] Broad-phase R-Tree queries use the rotated-corner AABB and narrow-phase hit-testing evaluates points in the shape's unrotated local space.
+- [x] SVG export renders rotated shapes accurately with `rotate(angle cx cy)` transforms.
+- [x] All tests pass and `pnpm check` is green.

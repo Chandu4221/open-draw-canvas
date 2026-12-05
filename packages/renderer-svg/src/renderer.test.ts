@@ -436,5 +436,14 @@ describe("visible text on shapes (shape.content)", () => {
       expect(svg).toContain("BadText");
       expect(svg).not.toContain("\x00");
     });
+
+    it("renders rotated shapes with SVG rotate(angle cx cy) transform around box center", () => {
+      const rectId = parseShapeId("rect-rotated");
+      const doc = createDocument([
+        createRect(rectId, { x: 100, y: 100, width: 100, height: 100 }, { rotation: 45 }),
+      ]);
+      const svg = documentToSvg(doc);
+      expect(svg).toContain('transform="rotate(45 150 150)"');
+    });
   });
 });

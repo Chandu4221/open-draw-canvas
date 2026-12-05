@@ -2,6 +2,7 @@ import { type BoundingBox, CAPABILITIES, type Point, type ShapeId } from "@open-
 import {
   absoluteBoundingBox,
   buildChildIndex,
+  COMMANDS,
   type ChildIndex,
   type Command,
   type Document,
@@ -16,6 +17,8 @@ import {
   normalizeBox,
   unionBoxes,
 } from "./geometry";
+import { HANDLES } from "./handles";
+import { pickRotateHandle } from "./hit-test";
 import { STATES } from "./states";
 import { TOOLS, type ToolId } from "./tools";
 import {
@@ -236,12 +239,23 @@ export function attachPointerListeners(
     const selectedId = canvas.getSelectedId();
 
     let handle = null;
+    let rotateHandleHit = false;
+    let initialRotation = 0;
     let originalBox: BoundingBox | null = null;
     if (selectedIds.length === 1) {
       const shape = doc.shapes[selectedIds[0]!];
-      if (shape !== undefined && canvas.hasCapability(shape.kind, CAPABILITIES.resizable)) {
+      if (shape !== undefined) {
         originalBox = absoluteBoundingBox(doc, shape);
-        handle = canvas.pickHandle(originalBox, screen);
+        if (
+          canvas.hasCapability(shape.kind, CAPABILITIES.rotatable) &&
+          pickRotateHandle(canvas.getCamera(), originalBox, screen, shape.rotation ?? 0)
+        ) {
+          rotateHandleHit = true;
+          initialRotation = shape.rotation ?? 0;
+          handle = HANDLES.n;
+        } else if (canvas.hasCapability(shape.kind, CAPABILITIES.resizable)) {
+          handle = canvas.pickHandle(originalBox, screen);
+        }
       }
     } else if (selectedIds.length > 1) {
       const allResizable = selectedIds.every((id) => {
@@ -306,7 +320,9 @@ export function attachPointerListeners(
         : state.stateId === STATES.drawingShape
           ? GESTURE_KINDS.draw
           : state.stateId === STATES.pointingHandle
-            ? GESTURE_KINDS.resize
+            ? rotateHandleHit
+              ? GESTURE_KINDS.rotate
+              : GESTURE_KINDS.resize
             : state.stateId === STATES.pointingShape
               ? GESTURE_KINDS.move
               : state.stateId === STATES.selecting
@@ -370,6 +386,7 @@ export function attachPointerListeners(
       parentHit: hit,
       targetShapeId: selectedId,
       points: [effectiveStartWorld],
+      ...(rotateHandleHit ? { initialRotation, currentRotation: initialRotation } : {}),
       ...(initialSnapGuides !== undefined ? { snapGuides: initialSnapGuides } : {}),
     });
     hasPassedDragThreshold = false;
@@ -462,10 +479,23 @@ export function attachPointerListeners(
 
     effectiveWorld = resolveConstrainedWorld(event, gesture, effectiveWorld, getTool());
 
+    let nextRotation = gesture.currentRotation;
+    if (gesture.kind === GESTURE_KINDS.rotate && gesture.originalBox !== null) {
+      const cx = gesture.originalBox.x + gesture.originalBox.width / 2;
+      const cy = gesture.originalBox.y + gesture.originalBox.height / 2;
+      const startAngle = Math.atan2(gesture.startWorld.y - cy, gesture.startWorld.x - cx);
+      const currAngle = Math.atan2(world.y - cy, world.x - cx);
+      const deltaDeg = ((currAngle - startAngle) * 180) / Math.PI;
+      const rawDeg = (gesture.initialRotation ?? 0) + deltaDeg;
+      const constraintActive = ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
+      nextRotation = constraintActive ? Math.round(rawDeg / 15) * 15 : rawDeg;
+    }
+
     setGesture({
       ...gesture,
       snapGuides,
       snappedWorld: effectiveWorld,
+      ...(nextRotation !== undefined ? { currentRotation: nextRotation } : {}),
       ...(gesture.kind === GESTURE_KINDS.draw && getTool() === TOOLS.drawPenPath
         ? { points: [...gesture.points, world] }
         : {}),
@@ -538,7 +568,28 @@ export function attachPointerListeners(
 
     try {
       if (hasPassedDragThreshold) {
-        if (before === STATES.draggingShape && gesture.shapeIds.length > 0) {
+        if (
+          gesture.kind === GESTURE_KINDS.rotate &&
+          gesture.originalBox !== null &&
+          gesture.shapeIds.length === 1
+        ) {
+          const cx = gesture.originalBox.x + gesture.originalBox.width / 2;
+          const cy = gesture.originalBox.y + gesture.originalBox.height / 2;
+          const startAngle = Math.atan2(gesture.startWorld.y - cy, gesture.startWorld.x - cx);
+          const currAngle = Math.atan2(world.y - cy, world.x - cx);
+          const deltaDeg = ((currAngle - startAngle) * 180) / Math.PI;
+          const rawDeg = (gesture.initialRotation ?? 0) + deltaDeg;
+          const constraintActive =
+            ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
+          const finalDeg = constraintActive ? Math.round(rawDeg / 15) * 15 : rawDeg;
+          execute([
+            {
+              type: COMMANDS.setShapeRotation,
+              id: gesture.shapeIds[0]!,
+              rotation: finalDeg,
+            },
+          ]);
+        } else if (before === STATES.draggingShape && gesture.shapeIds.length > 0) {
           commitDragGesture(doc, gesture, commitWorld, execute, ctx.nestingMode, (kind) =>
             canvas.hasCapability(kind, CAPABILITIES.container),
           );

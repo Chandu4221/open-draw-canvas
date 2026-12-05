@@ -232,3 +232,45 @@ export function constrainResizePoint(
     y: anchorY + (dy >= 0 ? 1 : -1) * original.height * scale,
   };
 }
+
+export function rotatePointAround(point: Point, center: Point, degrees: number): Point {
+  if (!Number.isFinite(degrees) || degrees === 0) return point;
+  const rad = (degrees * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = point.x - center.x;
+  const dy = point.y - center.y;
+  return {
+    x: center.x + dx * cos - dy * sin,
+    y: center.y + dx * sin + dy * cos,
+  };
+}
+
+export function rotatedBoundingBox(box: BoundingBox, degrees: number): BoundingBox {
+  if (!Number.isFinite(degrees) || degrees === 0) return box;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const center = { x: cx, y: cy };
+  const corners = [
+    rotatePointAround({ x: box.x, y: box.y }, center, degrees),
+    rotatePointAround({ x: box.x + box.width, y: box.y }, center, degrees),
+    rotatePointAround({ x: box.x + box.width, y: box.y + box.height }, center, degrees),
+    rotatePointAround({ x: box.x, y: box.y + box.height }, center, degrees),
+  ];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const c of corners) {
+    if (c.x < minX) minX = c.x;
+    if (c.y < minY) minY = c.y;
+    if (c.x > maxX) maxX = c.x;
+    if (c.y > maxY) maxY = c.y;
+  }
+  return {
+    x: minX,
+    y: minY,
+    width: Math.max(MIN_SHAPE_SIZE, maxX - minX),
+    height: Math.max(MIN_SHAPE_SIZE, maxY - minY),
+  };
+}

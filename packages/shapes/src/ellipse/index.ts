@@ -8,6 +8,7 @@ export const ELLIPSE_KIND = SHAPE_KINDS.ellipse;
 export const ELLIPSE_CAPABILITIES: readonly CapabilityId[] = Object.freeze([
   CAPABILITIES.resizable,
   CAPABILITIES.movable,
+  CAPABILITIES.rotatable,
   CAPABILITIES.textLabel,
 ]);
 

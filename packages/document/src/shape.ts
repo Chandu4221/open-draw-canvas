@@ -31,6 +31,7 @@ export interface BaseShape {
   readonly stroke?: string;
   readonly strokeWidth?: number;
   readonly fillStyle?: FillStyle;
+  readonly rotation?: number;
   readonly meta: ShapeMeta;
 }
 
@@ -45,6 +46,7 @@ export const BASE_SHAPE_KEYS = {
   stroke: "stroke",
   strokeWidth: "strokeWidth",
   fillStyle: "fillStyle",
+  rotation: "rotation",
   meta: "meta",
 } as const satisfies Record<keyof BaseShape, string>;
 
@@ -100,6 +102,7 @@ export interface ShapeInit {
   readonly stroke?: string;
   readonly strokeWidth?: number;
   readonly fillStyle?: FillStyle;
+  readonly rotation?: number;
   readonly meta?: ShapeMeta;
 }
 
@@ -143,6 +146,9 @@ function baseInit(
   if (init.fillStyle !== undefined) {
     fillStyle = parseFillStyle(init.fillStyle);
   }
+  if (init.rotation !== undefined && !Number.isFinite(init.rotation)) {
+    throw new DocumentError("invalidShape", "rotation must be a finite number");
+  }
   return {
     id,
     kind,
@@ -154,6 +160,7 @@ function baseInit(
     ...(stroke === undefined ? {} : { stroke }),
     ...(strokeWidth === undefined ? {} : { strokeWidth }),
     ...(fillStyle === undefined ? {} : { fillStyle }),
+    ...(init.rotation === undefined ? {} : { rotation: init.rotation }),
     meta: init.meta ?? DEFAULT_META,
   };
 }

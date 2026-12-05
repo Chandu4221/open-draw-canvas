@@ -1782,6 +1782,76 @@ describe("createEditor", () => {
     expect(updated.boundingBox).toEqual({ x: 0, y: 0, width: 300, height: 150 });
   });
 
+  it("hit-tests rotated shapes accurately in local space via R-Tree AABB", () => {
+    // 200x40 rect centered at (200, 120), rotated 90 deg -> spans x:[180,220], y:[20,220]
+    const rect = createRect(
+      parseShapeId("rect-rot-hit"),
+      { x: 100, y: 100, width: 200, height: 40 },
+      { rotation: 90 },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Click (110, 110): inside unrotated box, outside rotated box -> should miss
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 110,
+      clientY: 110,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 110, clientY: 110 });
+    expect(editor.getSelection()).toEqual([]);
+
+    // Click (200, 40): outside unrotated box, inside rotated box -> should hit
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 200,
+      clientY: 40,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 200, clientY: 40 });
+    expect(editor.getSelection()).toEqual([rect.id]);
+  });
+
+  it("rotates a shape via the rotation handle with Shift 15-degree snap and undo/redo", () => {
+    const rect = createRect(parseShapeId("rect-rot-drag"), {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+    });
+    editor.select(rect.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Rotation handle is 24px above top-center (150, 100) -> (150, 76)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 150,
+      clientY: 76,
+      preventDefault: () => {},
+    });
+    // Drag to (224, 150) -> 90 deg clockwise from top
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 224, clientY: 150, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 224, clientY: 150, shiftKey: true });
+
+    expect(editor.getDocument().shapes[rect.id]!.rotation).toBe(90);
+    expect(editor.canUndo()).toBe(true);
+
+    editor.undo();
+    expect(editor.getDocument().shapes[rect.id]!.rotation).toBeUndefined();
+
+    editor.redo();
+    expect(editor.getDocument().shapes[rect.id]!.rotation).toBe(90);
+  });
+
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");

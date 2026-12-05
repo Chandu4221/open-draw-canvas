@@ -65,6 +65,32 @@ export function applyCommandToMap(
       return [{ type: COMMANDS.setShapeLabel, id: command.id, label: previousLabel }];
     }
 
+    case COMMANDS.setShapeRotation: {
+      const shape = shapes[command.id];
+      if (shape === undefined) {
+        throw new DocumentError("shapeNotFound", `no shape with id: ${command.id}`);
+      }
+      if (command.rotation !== null && !Number.isFinite(command.rotation)) {
+        throw new DocumentError("invalidCommand", "rotation must be a finite number or null");
+      }
+      const previousRotation = shape.rotation === undefined ? null : shape.rotation;
+      const mod =
+        command.rotation === null ? undefined : ((command.rotation % 360) + 360) % 360;
+      const normalized =
+        mod === undefined ? undefined : mod > 180 ? mod - 360 : mod === 360 ? 0 : mod;
+      if (shape.rotation === normalized) {
+        return [];
+      }
+      const nextShape = { ...shape };
+      if (normalized === undefined) {
+        delete nextShape.rotation;
+      } else {
+        nextShape.rotation = normalized;
+      }
+      shapes[command.id] = nextShape as Shape;
+      return [{ type: COMMANDS.setShapeRotation, id: command.id, rotation: previousRotation }];
+    }
+
     case COMMANDS.reparentShape: {
       const shape = shapes[command.id];
       if (shape === undefined) {
