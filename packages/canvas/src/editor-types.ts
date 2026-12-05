@@ -14,6 +14,7 @@ import type { ControllerEvent } from "./events";
 import type { NestingMode } from "./editor-gestures";
 import type { ToolId } from "./tools";
 import type { CustomShapeCreateOptions, CustomShapeExtension } from "./extension";
+import type { CanvasPlugin } from "./plugin";
 
 export interface EditorOverlayContext {
   readonly doc: Document;
@@ -49,6 +50,7 @@ export interface EditorOptions {
   readonly nestingMode?: NestingMode;
   readonly customRenderers?: Readonly<Record<string, ShapeSvgRenderer>>;
   readonly customShapes?: readonly CustomShapeExtension[];
+  readonly plugins?: readonly CanvasPlugin[] | undefined;
   readonly renderCustomOverlays?: (context: EditorOverlayContext) => readonly string[];
   readonly snapping?: boolean | SnapConfig | undefined;
   readonly aspectConstraintKey?: "shift" | "ctrl" | undefined;
@@ -117,6 +119,7 @@ export interface Editor {
   resetZoom(): void;
   subscribe(event: ControllerEvent, listener: () => void): () => void;
   registerCustomShape(extension: CustomShapeExtension): void;
+  use(plugin: CanvasPlugin): () => void;
   getCustomShape(kind: CustomShapeKind | string): CustomShapeExtension | undefined;
   getCustomShapes(): readonly CustomShapeExtension[];
   insertCustomShape(

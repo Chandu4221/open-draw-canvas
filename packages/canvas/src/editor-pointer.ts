@@ -38,6 +38,8 @@ import {
 
 import { cameraToViewportBox } from "./camera";
 import type { SnapConfig } from "./editor-types";
+import type { Editor } from "./editor-types";
+import type { CustomToolDefinition } from "./plugin";
 import { resolvePointerSnap } from "./snap-solver";
 
 export const DRAG_THRESHOLD_PX = 3;
@@ -60,6 +62,8 @@ export interface PointerBindingContext {
   readonly onDoubleClick?: ((shapeId: ShapeId) => void) | undefined;
   readonly snapConfig?: SnapConfig | boolean | undefined;
   readonly aspectConstraintKey?: "shift" | "ctrl" | undefined;
+  readonly getCustomTool?: ((toolId: ToolId) => CustomToolDefinition | undefined) | undefined;
+  readonly getEditor?: (() => Editor) | undefined;
   readonly interceptPointerDown?:
     | ((
         event: PointerEvent,
@@ -226,6 +230,21 @@ export function attachPointerListeners(
 
     if (ctx.interceptPointerDown?.(event, { world, screen, canvas, doc })) {
       return;
+    }
+
+    const customTool = ctx.getCustomTool?.(tool);
+    if (customTool && event.button === 0 && !getSpacePressed() && ctx.getEditor) {
+      if (
+        customTool.onPointerDown?.(event, {
+          world,
+          screen,
+          canvas,
+          doc,
+          editor: ctx.getEditor(),
+        })
+      ) {
+        return;
+      }
     }
 
     const now = Date.now();

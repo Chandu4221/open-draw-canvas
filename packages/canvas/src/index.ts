@@ -147,7 +147,22 @@ export {
 
 export { type CanvasStateId, STATES } from "./states";
 
-export { TOOLS, type ToolId } from "./tools";
+export {
+  TOOLS,
+  isValidCustomToolId,
+  parseCustomToolId,
+  type BuiltinToolId,
+  type CustomToolId,
+  type ToolId,
+} from "./tools";
+
+export type {
+  CanvasPlugin,
+  CustomToolDefinition,
+  PluginShortcut,
+  PluginToolPointerContext,
+  ToolbarItemDescriptor,
+} from "./plugin";
 
 export { type CanvasController, type CanvasOptions, createCanvas } from "./create-canvas";
 

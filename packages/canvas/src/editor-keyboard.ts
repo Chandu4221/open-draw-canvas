@@ -25,7 +25,9 @@ import {
   type KeyboardEventDescriptor,
 } from "@open-draw/input";
 import type { CanvasController } from "./create-canvas";
+import type { Editor } from "./editor-types";
 import { CONTROLLER_EVENTS } from "./events";
+import type { PluginShortcut } from "./plugin";
 import { TOOLS, type ToolId } from "./tools";
 
 export interface KeyboardBindingContext {
@@ -42,6 +44,8 @@ export interface KeyboardBindingContext {
   readonly execute: (commands: readonly Command[]) => void;
   readonly render: () => void;
   readonly nextShapeId: (doc?: Document) => ShapeId;
+  readonly getPluginShortcuts?: (() => readonly PluginShortcut[]) | undefined;
+  readonly getEditor?: (() => Editor) | undefined;
   readonly onError?: ((error: unknown) => void) | undefined;
 }
 
@@ -165,6 +169,23 @@ export function attachKeyboardListeners(
 
     if (!shouldHandleKeyEvent(descriptor)) return;
     if (event.code === KEY_CODES.space) setSpacePressed(true);
+
+    const pluginShortcuts = ctx.getPluginShortcuts?.();
+    const editorInst = ctx.getEditor?.();
+    if (pluginShortcuts && editorInst) {
+      for (const s of pluginShortcuts) {
+        if (
+          s.code === event.code &&
+          Boolean(s.ctrlOrMeta) === (event.ctrlKey || event.metaKey) &&
+          Boolean(s.shift) === event.shiftKey &&
+          Boolean(s.alt) === event.altKey
+        ) {
+          event.preventDefault();
+          s.run(editorInst);
+          return;
+        }
+      }
+    }
 
     const action = canvas.resolveAction(descriptor);
     if (action === undefined) return;

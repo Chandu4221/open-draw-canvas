@@ -5,7 +5,7 @@ import { COMMANDS, createDocument, createLine, createRect, createText } from "@o
 import { createEditor, type Editor } from "./editor";
 import { CONTROLLER_EVENTS } from "./events";
 import { STATES } from "./states";
-import { TOOLS } from "./tools";
+import { TOOLS, parseCustomToolId } from "./tools";
 
 class MockDomNode {
   readonly tagName: string;
@@ -1976,6 +1976,82 @@ describe("createEditor", () => {
     expect(editor.canUndo()).toBe(true);
     editor.undo();
     expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Initial");
+  });
+
+  it("supports CanvasPlugin with custom tools, shortcuts, overlays, and teardown lifecycle", () => {
+    const customToolId = parseCustomToolId("vendor:stamp");
+    let setupCalled = 0;
+    let teardownCalled = 0;
+    let toolClicks = 0;
+    let shortcutCalls = 0;
+
+    editor = createEditor(container as unknown as HTMLElement, {
+      plugins: [
+        {
+          id: parsePluginId("vendor:toolkit"),
+          tools: [
+            {
+              id: customToolId,
+              label: "Stamp",
+              cursor: "cell",
+              onPointerDown: () => {
+                toolClicks += 1;
+                return true;
+              },
+            },
+          ],
+          shortcuts: [
+            {
+              code: "KeyK",
+              run: () => {
+                shortcutCalls += 1;
+              },
+            },
+          ],
+          renderOverlays: () => ['<circle class="plugin-badge" cx="5" cy="5" r="3" />'],
+          setup: () => {
+            setupCalled += 1;
+            return () => {
+              teardownCalled += 1;
+            };
+          },
+        },
+      ],
+    });
+
+    expect(setupCalled).toBe(1);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    const overlayScene = mockSvg.querySelector<MockDomNode>(".od-overlay-scene");
+    expect(overlayScene!.innerHTML).toContain('class="plugin-badge"');
+
+    editor.setTool(customToolId);
+    expect(editor.getTool()).toBe(customToolId);
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 40,
+      clientY: 40,
+      preventDefault: () => {},
+    });
+    expect(toolClicks).toBe(1);
+
+    const mockWin = (
+      globalThis as unknown as { window: { dispatch: (evt: string, arg: unknown) => void } }
+    ).window;
+    mockWin.dispatch("keydown", {
+      code: "KeyK",
+      key: "k",
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: () => {},
+    });
+    expect(shortcutCalls).toBe(1);
+
+    editor.destroy();
+    expect(teardownCalled).toBe(1);
   });
 
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {

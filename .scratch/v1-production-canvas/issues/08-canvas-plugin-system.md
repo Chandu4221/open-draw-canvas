@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `ToolId` accepts validated namespaced custom tool IDs (`"<scope>:<name>"`) alongside closed built-in `TOOLS` constants.
-- [ ] `CanvasPlugin` supports `id`, optional `setup(editor)` (returning optional teardown), `shapes`, `tools` (with pointer lifecycle handlers), `shortcuts`, `overlays`, and `toolbarItems`.
-- [ ] Existing `customShapes` and `renderCustomOverlays` options continue to work without breaking changes.
-- [ ] Calling `editor.destroy()` invokes all plugin teardown hooks cleanly.
-- [ ] All tests pass and `pnpm check` is green.
+- [x] `ToolId` accepts validated namespaced custom tool IDs (`"<scope>:<name>"`) alongside closed built-in `TOOLS` constants.
+- [x] `CanvasPlugin` supports `id`, optional `setup(editor)` (returning optional teardown), `shapes`, `tools` (with pointer lifecycle handlers), `shortcuts`, `overlays`, and `toolbarItems`.
+- [x] Existing `customShapes` and `renderCustomOverlays` options continue to work without breaking changes.
+- [x] Calling `editor.destroy()` invokes all plugin teardown hooks cleanly.
+- [x] All tests pass and `pnpm check` is green.

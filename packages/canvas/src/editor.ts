@@ -64,7 +64,13 @@ import {
   type CustomShapeCreateOptions,
   type CustomShapeExtension,
 } from "./extension";
-import type { Editor, EditorOptions, SetDocumentOptions } from "./editor-types";
+import type { Editor, EditorOptions, EditorOverlayContext, SetDocumentOptions } from "./editor-types";
+import type {
+  CanvasPlugin,
+  CustomToolDefinition,
+  PluginShortcut,
+  ToolbarItemDescriptor,
+} from "./plugin";
 
 export type {
   Editor,
@@ -115,6 +121,11 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   const handleError = options.onError ?? defaultOnError;
 
   const customShapeRegistry: Record<string, CustomShapeExtension> = Object.create(null);
+  const customToolRegistry: Record<string, CustomToolDefinition> = Object.create(null);
+  const pluginShortcuts: PluginShortcut[] = [];
+  const pluginOverlayRenderers: Array<(context: EditorOverlayContext) => readonly string[]> = [];
+  const pluginToolbarItems: ToolbarItemDescriptor[] = [];
+  const pluginTeardowns: Array<() => void> = [];
   const activeCustomRenderers: Record<string, ShapeSvgRenderer> = {
     ...(options.customRenderers ?? {}),
   };
@@ -304,13 +315,19 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   function renderOverlays(): void {
     if (isDestroyed) return;
     const cam = canvas.getCamera();
-    const customOverlays = options.renderCustomOverlays?.({
+    const overlayCtx: EditorOverlayContext = {
       doc,
       selectedIds: canvas.getSelectedIds(),
       camera: cam,
       zoom: cam.zoom,
       canvas,
-    });
+    };
+    const hostOverlays = options.renderCustomOverlays?.(overlayCtx) ?? [];
+    const pluginOverlays = pluginOverlayRenderers.flatMap((fn) => fn(overlayCtx));
+    const customOverlays =
+      hostOverlays.length > 0 || pluginOverlays.length > 0
+        ? [...hostOverlays, ...pluginOverlays]
+        : undefined;
     const overlays = computeEditorOverlays({
       doc,
       selectedId: canvas.getSelectedId(),
@@ -414,6 +431,11 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   svg.addEventListener("wheel", onWheel, wheelOpts);
 
   function updateCursor(): void {
+    const customTool = customToolRegistry[activeTool];
+    if (!spacePressed && customTool?.cursor) {
+      svg.style.cursor = customTool.cursor;
+      return;
+    }
     svg.style.cursor = resolveToolCursor(activeTool, spacePressed);
   }
 
@@ -466,6 +488,8 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       },
       snapConfig: options.snapping,
       aspectConstraintKey: options.aspectConstraintKey,
+      getCustomTool: (toolId) => customToolRegistry[toolId],
+      getEditor: () => editorApi,
       onError: handleError,
     },
     abortSignal,
@@ -503,6 +527,8 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       execute: (cmds) => execute(cmds),
       render: () => renderOverlays(),
       nextShapeId: idSequence.nextShapeId,
+      getPluginShortcuts: () => pluginShortcuts,
+      getEditor: () => editorApi,
       onError: handleError,
     },
     abortSignal,
@@ -568,7 +594,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     return true;
   }
 
-  return {
+  const editorApi: Editor = {
     container,
     svg,
     canvas,
@@ -713,6 +739,58 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     resetZoom: () => canvas.setCamera(DEFAULT_CAMERA),
     subscribe: (event, listener) => canvas.subscribe(event, listener),
     registerCustomShape,
+    use: (plugin: CanvasPlugin): (() => void) => {
+      if (plugin.shapes) {
+        for (const ext of plugin.shapes) {
+          registerCustomShape(ext);
+        }
+      }
+      if (plugin.tools) {
+        for (const t of plugin.tools) {
+          customToolRegistry[t.id] = t;
+        }
+      }
+      if (plugin.shortcuts) {
+        pluginShortcuts.push(...plugin.shortcuts);
+      }
+      if (plugin.renderOverlays) {
+        pluginOverlayRenderers.push(plugin.renderOverlays);
+      }
+      if (plugin.toolbarItems) {
+        pluginToolbarItems.push(...plugin.toolbarItems);
+      }
+      const userTeardown = plugin.setup?.(editorApi);
+      const teardown = (): void => {
+        if (plugin.tools) {
+          for (const t of plugin.tools) {
+            delete customToolRegistry[t.id];
+          }
+        }
+        if (plugin.shortcuts) {
+          for (const s of plugin.shortcuts) {
+            const idx = pluginShortcuts.indexOf(s);
+            if (idx >= 0) pluginShortcuts.splice(idx, 1);
+          }
+        }
+        if (plugin.renderOverlays) {
+          const idx = pluginOverlayRenderers.indexOf(plugin.renderOverlays);
+          if (idx >= 0) pluginOverlayRenderers.splice(idx, 1);
+        }
+        if (plugin.toolbarItems) {
+          for (const item of plugin.toolbarItems) {
+            const idx = pluginToolbarItems.indexOf(item);
+            if (idx >= 0) pluginToolbarItems.splice(idx, 1);
+          }
+        }
+        if (typeof userTeardown === "function") {
+          userTeardown();
+        }
+        renderOverlays();
+      };
+      pluginTeardowns.push(teardown);
+      renderOverlays();
+      return teardown;
+    },
     getCustomShape: (kind: CustomShapeKind | string) => customShapeRegistry[kind],
     getCustomShapes: () => Object.values(customShapeRegistry),
     insertCustomShape: (
@@ -738,7 +816,12 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     },
     render,
     destroy: () => {
+      if (isDestroyed) return;
       isDestroyed = true;
+      for (const teardown of [...pluginTeardowns]) {
+        teardown();
+      }
+      pluginTeardowns.length = 0;
       activeTextEditor?.close(false);
       activeTextEditor = null;
       if (abortController !== null) {
@@ -757,4 +840,12 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       if (container.contains(svg)) container.removeChild(svg);
     },
   };
+
+  if (options.plugins) {
+    for (const plugin of options.plugins) {
+      editorApi.use(plugin);
+    }
+  }
+
+  return editorApi;
 }
