@@ -2114,6 +2114,110 @@ describe("createEditor", () => {
     expect(container.querySelector(".od-toolbar")).toBeNull();
   });
 
+  it("delegates pointerMove and pointerUp to active CustomToolDefinition", () => {
+    const customToolId = parseCustomToolId("vendor:drag-tool");
+    const calls: string[] = [];
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: customToolId,
+      plugins: [
+        {
+          id: parsePluginId("vendor:drag-plugin"),
+          tools: [
+            {
+              id: customToolId,
+              label: "Drag Tool",
+              onPointerDown: () => {
+                calls.push("down");
+                return true;
+              },
+              onPointerMove: () => {
+                calls.push("move");
+                return true;
+              },
+              onPointerUp: () => {
+                calls.push("up");
+                return true;
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 10,
+      clientY: 10,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 25, clientY: 25 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 25, clientY: 25 });
+
+    expect(calls).toEqual(["down", "move", "up"]);
+  });
+
+  it("opens inline text editor when pressing Enter on a selected text shape", () => {
+    const textShape = createText(
+      parseShapeId("text-enter-edit"),
+      { x: 40, y: 40, width: 100, height: 32 },
+      { content: "Hello" },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([textShape]),
+    });
+    editor.select(textShape.id);
+
+    const mockWin = (
+      globalThis as unknown as { window: { dispatch: (evt: string, arg: unknown) => void } }
+    ).window;
+    mockWin.dispatch("keydown", {
+      code: "Enter",
+      key: "Enter",
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: () => {},
+    });
+
+    const textarea = container.querySelector<MockDomNode>(".od-inline-text-editor");
+    expect(textarea).not.toBeNull();
+    expect(textarea!.value).toBe("Hello");
+  });
+
+  it("picks rotated resize handles accurately in world/screen space", () => {
+    // 100x100 rect at (100, 100) rotated 90 deg: local E handle (200, 150) is now at (150, 200)
+    const rect = createRect(
+      parseShapeId("rot-resize-pick"),
+      { x: 100, y: 100, width: 100, height: 100 },
+      { rotation: 90 },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+      snapping: false,
+    });
+    editor.select(rect.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Grabbing (150, 200) hits local E handle; dragging down to (150, 250) (local (250, 150))
+    // expands width to 150 while keeping height 100.
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 150,
+      clientY: 200,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 150, clientY: 250 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 150, clientY: 250 });
+
+    const updated = editor.getDocument().shapes[rect.id]!;
+    expect(updated.boundingBox.width).toBe(150);
+    expect(updated.boundingBox.height).toBe(100);
+  });
+
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");

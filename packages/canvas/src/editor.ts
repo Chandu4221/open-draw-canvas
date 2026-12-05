@@ -448,6 +448,26 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     svg.style.cursor = resolveToolCursor(activeTool, spacePressed);
   }
 
+  function openInlineTextEditorForShape(shapeId: ShapeId): void {
+    const hitShape = doc.shapes[shapeId];
+    if (hitShape === undefined || hitShape.kind !== SHAPE_KINDS.text) return;
+    activeTextEditor?.close(true);
+    activeTextEditor = mountInlineTextEditor({
+      container,
+      shapeId,
+      box: absoluteBoundingBox(doc, hitShape),
+      camera: canvas.getCamera(),
+      initialText: hitShape.content ?? "",
+      onCommit: (id, text) => {
+        activeTextEditor = null;
+        execute([{ type: COMMANDS.setShapeContent, id, content: text }]);
+      },
+      onCancel: () => {
+        activeTextEditor = null;
+      },
+    });
+  }
+
   const detachPointer = attachPointerListeners(
     {
       svg,
@@ -475,24 +495,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       nextShapeId: idSequence.nextShapeId,
       interceptPointerDown: options.interceptPointerDown,
       onDoubleClick: (hitId) => {
-        const hitShape = doc.shapes[hitId];
-        if (hitShape !== undefined && hitShape.kind === SHAPE_KINDS.text) {
-          activeTextEditor?.close(true);
-          activeTextEditor = mountInlineTextEditor({
-            container,
-            shapeId: hitId,
-            box: absoluteBoundingBox(doc, hitShape),
-            camera: canvas.getCamera(),
-            initialText: hitShape.content ?? "",
-            onCommit: (id, text) => {
-              activeTextEditor = null;
-              execute([{ type: COMMANDS.setShapeContent, id, content: text }]);
-            },
-            onCancel: () => {
-              activeTextEditor = null;
-            },
-          });
-        }
+        openInlineTextEditorForShape(hitId);
         options.onDoubleClick?.(hitId);
       },
       snapConfig: options.snapping,
@@ -538,6 +541,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       nextShapeId: idSequence.nextShapeId,
       getPluginShortcuts: () => pluginShortcuts,
       getEditor: () => editorApi,
+      openInlineTextEditor: openInlineTextEditorForShape,
       onError: handleError,
     },
     abortSignal,
@@ -833,6 +837,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       toolbarDom = null;
       unsubToolbarTool();
       unsubToolbarHistory();
+      unsubToolbarSelection();
       for (const teardown of [...pluginTeardowns]) {
         teardown();
       }
@@ -873,6 +878,9 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     toolbarDom?.sync();
   });
   const unsubToolbarHistory = canvas.subscribe(CONTROLLER_EVENTS.historyChanged, () => {
+    toolbarDom?.sync();
+  });
+  const unsubToolbarSelection = canvas.subscribe(CONTROLLER_EVENTS.selectionChanged, () => {
     toolbarDom?.sync();
   });
 

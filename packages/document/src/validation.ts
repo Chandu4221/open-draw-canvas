@@ -2,6 +2,7 @@
 // Hand-rolled on purpose — zero runtime dependencies in the document core.
 import type { BoundingBox, CustomShapeKind, Point, ShapeId, ShapeKind } from "@open-draw/contracts";
 import {
+  ARROW_STYLE_VALUES,
   MAX_COORDINATE_BOUND,
   MAX_DOCUMENT_SHAPE_COUNT,
   MAX_PEN_PATH_POINTS,
@@ -156,16 +157,15 @@ function parseShape(value: unknown): Shape {
   if (kind === SHAPE_KINDS.line) {
     const start = parsePoint(value.start, "line start");
     const end = parsePoint(value.end, "line end");
-    const validArrows = new Set(["none", "triangle", "open"]);
     if (
       value.startArrow !== undefined &&
-      (typeof value.startArrow !== "string" || !validArrows.has(value.startArrow))
+      (typeof value.startArrow !== "string" || !ARROW_STYLE_VALUES.has(value.startArrow))
     ) {
       throw new DocumentError("invalidShape", `invalid startArrow: ${String(value.startArrow)}`);
     }
     if (
       value.endArrow !== undefined &&
-      (typeof value.endArrow !== "string" || !validArrows.has(value.endArrow))
+      (typeof value.endArrow !== "string" || !ARROW_STYLE_VALUES.has(value.endArrow))
     ) {
       throw new DocumentError("invalidShape", `invalid endArrow: ${String(value.endArrow)}`);
     }

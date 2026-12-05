@@ -12,18 +12,25 @@ import { unionBoxes } from "./geometry";
 export type ShapeAlignment = "left" | "center" | "right" | "top" | "middle" | "bottom";
 export type DistributeAxis = "horizontal" | "vertical";
 
-export function buildAlignCommands(
+function resolveLayoutTargets(
   doc: Document,
   ids: readonly ShapeId[],
-  alignment: ShapeAlignment,
-): readonly Command[] {
+): readonly { readonly id: ShapeId; readonly box: ReturnType<typeof absoluteBoundingBox> }[] {
   const topIds = pruneSelectedDescendants(doc, ids);
-  const items = topIds
+  return topIds
     .map((id) => {
       const shape = doc.shapes[id];
       return shape ? { id, box: absoluteBoundingBox(doc, shape) } : null;
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
+}
+
+export function buildAlignCommands(
+  doc: Document,
+  ids: readonly ShapeId[],
+  alignment: ShapeAlignment,
+): readonly Command[] {
+  const items = resolveLayoutTargets(doc, ids);
 
   if (items.length < 2) return [];
 
@@ -66,13 +73,7 @@ export function buildDistributeCommands(
   ids: readonly ShapeId[],
   axis: DistributeAxis,
 ): readonly Command[] {
-  const topIds = pruneSelectedDescendants(doc, ids);
-  const items = topIds
-    .map((id) => {
-      const shape = doc.shapes[id];
-      return shape ? { id, box: absoluteBoundingBox(doc, shape) } : null;
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null);
+  const items = resolveLayoutTargets(doc, ids);
 
   if (items.length < 3) return [];
 

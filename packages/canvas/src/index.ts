@@ -1,7 +1,7 @@
 /// @open-draw/canvas — public SDK contract surface.
 /// Pure interaction core and batteries-included visual canvas controller.
 
-export const CANVAS_VERSION = "0.10.0" as const;
+export const CANVAS_VERSION = "0.11.0" as const;
 
 export {
   type Camera,

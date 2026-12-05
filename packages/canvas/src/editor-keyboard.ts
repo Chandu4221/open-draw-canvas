@@ -46,6 +46,7 @@ export interface KeyboardBindingContext {
   readonly nextShapeId: (doc?: Document) => ShapeId;
   readonly getPluginShortcuts?: (() => readonly PluginShortcut[]) | undefined;
   readonly getEditor?: (() => Editor) | undefined;
+  readonly openInlineTextEditor?: ((shapeId: ShapeId) => void) | undefined;
   readonly onError?: ((error: unknown) => void) | undefined;
 }
 
@@ -169,6 +170,24 @@ export function attachKeyboardListeners(
 
     if (!shouldHandleKeyEvent(descriptor)) return;
     if (event.code === KEY_CODES.space) setSpacePressed(true);
+
+    if (
+      event.code === "Enter" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      ctx.openInlineTextEditor
+    ) {
+      const selected = canvas.getSelectedIds();
+      if (selected.length === 1) {
+        const shape = getDoc().shapes[selected[0]!];
+        if (shape && shape.kind === "text") {
+          event.preventDefault();
+          ctx.openInlineTextEditor(shape.id);
+          return;
+        }
+      }
+    }
 
     const pluginShortcuts = ctx.getPluginShortcuts?.();
     const editorInst = ctx.getEditor?.();

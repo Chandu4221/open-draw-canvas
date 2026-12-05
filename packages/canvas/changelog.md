@@ -5,6 +5,23 @@ All notable changes to the `@open-draw/canvas` package are documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-05
+
+### Added
+
+- **XY Graph-Paper Grid & Dual Snapping**: Added zoom-aware world-space SVG `<pattern>` grid rendering (`renderGridToSvg`) and snap-to-grid solver with independent `shapes` / `grid` toggles and `"shapes-first"` / `"grid-first"` priority.
+- **Modifier Geometric Constraints**: Added `Shift` (configurable via `aspectConstraintKey`) constraints for 1:1 squares/circles, 45° lines, and aspect-ratio-preserving resizes.
+- **First-Class Shape Rotation**: Added optional `rotation` (degrees around box center) on `BaseShape`, `CAPABILITIES.rotatable`, invertible `SetShapeRotation` command, rotation handle with `Shift` 15° snapping, rotated resize handle picking, local-space hit-testing, rotated-corner AABB R-Tree indexing, and SVG `rotate(angle cx cy)` rendering.
+- **Align & Distribute Layout Commands**: Added `alignShapes()` (`left`, `center`, `right`, `top`, `middle`, `bottom`) and `distributeShapes()` (`horizontal`, `vertical`) executing as atomic undoable transactions.
+- **Line Arrowheads & Endpoint Snapping**: Added `startArrow` / `endArrow` (`none`, `triangle`, `open`) with instance-scoped SVG `<marker>` definitions, plus actual line endpoint snap targets.
+- **Built-In Inline Text Editing**: Added zoom-aligned inline `<textarea>` overlay on double-click or `Enter` for text shapes (`Ctrl/Cmd+Enter` or blur commits, `Escape` cancels).
+- **Unified `CanvasPlugin` & Open Tool Registry**: Added namespaced `CustomToolId` (`parseCustomToolId`) and `CanvasPlugin` (`plugins`, `editor.use(plugin)`) bundling custom shapes, tools, shortcuts, overlays, and toolbar descriptors with teardown hooks.
+- **Opt-In Configurable Toolbar**: Added `toolbar?: boolean | ToolbarConfig` (off by default) backed by headless `editor.getToolbarItems()`.
+
+### Fixed
+
+- **Pointer Snapping**: Fixed flipped-resize handle snapping via `flipHandle`, draw-start corner snapping on `pointerdown`, and live `Alt` bypass re-evaluation on `pointerup`.
+
 ## [0.10.0] - 2026-11-18
 
 ### Changed / Breaking

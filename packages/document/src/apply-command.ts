@@ -8,6 +8,7 @@ import type { CreateShape } from "./commands/create-shape";
 import type { ShapeScaleHook } from "./commands/set-shape-bounding-box";
 import { deriveDeterministicId } from "./commands/duplicate-shapes";
 import { applyReorderShapesToMap } from "./commands/reorder-shapes";
+import { normalizeRotationDegrees } from "./commands/set-shape-rotation";
 import { applySetShapeStyleToMap } from "./commands/set-shape-style";
 import type { Document } from "./document";
 import { SCHEMA_VERSION } from "./document";
@@ -74,9 +75,8 @@ export function applyCommandToMap(
         throw new DocumentError("invalidCommand", "rotation must be a finite number or null");
       }
       const previousRotation = shape.rotation === undefined ? null : shape.rotation;
-      const mod = command.rotation === null ? undefined : ((command.rotation % 360) + 360) % 360;
       const normalized =
-        mod === undefined ? undefined : mod > 180 ? mod - 360 : mod === 360 ? 0 : mod;
+        command.rotation === null ? undefined : normalizeRotationDegrees(command.rotation);
       if (shape.rotation === normalized) {
         return [];
       }

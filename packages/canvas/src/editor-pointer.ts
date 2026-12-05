@@ -15,10 +15,11 @@ import {
   constrainPointSquare,
   constrainResizePoint,
   normalizeBox,
+  rotatePointAround,
   unionBoxes,
 } from "./geometry";
 import { HANDLES } from "./handles";
-import { pickRotateHandle } from "./hit-test";
+import { pickHandle, pickRotateHandle } from "./hit-test";
 import { STATES } from "./states";
 import { TOOLS, type ToolId } from "./tools";
 import {
@@ -104,6 +105,40 @@ export function attachPointerListeners(
     null;
   let cachedChildIndex: ChildIndex | null = null;
   let touchTracker = createTouchTracker();
+  let activeCustomToolId: ToolId | null = null;
+
+  function computeRotationAngle(
+    box: BoundingBox,
+    startWorld: Point,
+    currWorld: Point,
+    initialRotation: number,
+    constrain: boolean,
+  ): number {
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const startAngle = Math.atan2(startWorld.y - cy, startWorld.x - cx);
+    const currAngle = Math.atan2(currWorld.y - cy, currWorld.x - cx);
+    const deltaDeg = ((currAngle - startAngle) * 180) / Math.PI;
+    const rawDeg = initialRotation + deltaDeg;
+    return constrain ? Math.round(rawDeg / 15) * 15 : rawDeg;
+  }
+
+  function toLocalResizePoint(doc: Document, g: ActiveGesture, worldPoint: Point): Point {
+    if (g.kind !== GESTURE_KINDS.resize || g.shapeIds.length !== 1 || g.originalBox === null) {
+      return worldPoint;
+    }
+    const shape = doc.shapes[g.shapeIds[0]!];
+    const rotation = shape?.rotation ?? 0;
+    if (rotation === 0) return worldPoint;
+    return rotatePointAround(
+      worldPoint,
+      {
+        x: g.originalBox.x + g.originalBox.width / 2,
+        y: g.originalBox.y + g.originalBox.height / 2,
+      },
+      -rotation,
+    );
+  }
 
   function isSnapDisabledForEvent(event: PointerEvent): boolean {
     return (
@@ -243,6 +278,7 @@ export function attachPointerListeners(
           editor: ctx.getEditor(),
         })
       ) {
+        activeCustomToolId = tool;
         return;
       }
     }
@@ -273,7 +309,7 @@ export function attachPointerListeners(
           initialRotation = shape.rotation ?? 0;
           handle = HANDLES.n;
         } else if (canvas.hasCapability(shape.kind, CAPABILITIES.resizable)) {
-          handle = canvas.pickHandle(originalBox, screen);
+          handle = pickHandle(canvas.getCamera(), originalBox, screen, shape.rotation ?? 0);
         }
       }
     } else if (selectedIds.length > 1) {
@@ -416,6 +452,21 @@ export function attachPointerListeners(
 
   function onPointerMove(event: PointerEvent): void {
     const screen = screenPoint(event);
+    if (activeCustomToolId !== null && ctx.getEditor) {
+      const customTool = ctx.getCustomTool?.(activeCustomToolId);
+      const world = canvas.screenToWorld(screen);
+      if (
+        customTool?.onPointerMove?.(event, {
+          world,
+          screen,
+          canvas,
+          doc: getDoc(),
+          editor: ctx.getEditor(),
+        })
+      ) {
+        return;
+      }
+    }
     if (event.pointerType === "touch") {
       if (touchTracker.pointers.size === 2 && touchTracker.pointers.has(event.pointerId)) {
         const res = updateTouchPointer(touchTracker, event.pointerId, screen);
@@ -497,17 +548,20 @@ export function attachPointerListeners(
     }
 
     effectiveWorld = resolveConstrainedWorld(event, gesture, effectiveWorld, getTool());
+    if (gesture.kind === GESTURE_KINDS.resize) {
+      effectiveWorld = toLocalResizePoint(getDoc(), gesture, effectiveWorld);
+    }
 
     let nextRotation = gesture.currentRotation;
     if (gesture.kind === GESTURE_KINDS.rotate && gesture.originalBox !== null) {
-      const cx = gesture.originalBox.x + gesture.originalBox.width / 2;
-      const cy = gesture.originalBox.y + gesture.originalBox.height / 2;
-      const startAngle = Math.atan2(gesture.startWorld.y - cy, gesture.startWorld.x - cx);
-      const currAngle = Math.atan2(world.y - cy, world.x - cx);
-      const deltaDeg = ((currAngle - startAngle) * 180) / Math.PI;
-      const rawDeg = (gesture.initialRotation ?? 0) + deltaDeg;
       const constraintActive = ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
-      nextRotation = constraintActive ? Math.round(rawDeg / 15) * 15 : rawDeg;
+      nextRotation = computeRotationAngle(
+        gesture.originalBox,
+        gesture.startWorld,
+        world,
+        gesture.initialRotation ?? 0,
+        constraintActive,
+      );
     }
 
     setGesture({
@@ -525,6 +579,23 @@ export function attachPointerListeners(
   }
 
   function onPointerUp(event: PointerEvent): void {
+    if (activeCustomToolId !== null && ctx.getEditor) {
+      const customTool = ctx.getCustomTool?.(activeCustomToolId);
+      activeCustomToolId = null;
+      const screen = screenPoint(event);
+      const world = canvas.screenToWorld(screen);
+      if (
+        customTool?.onPointerUp?.(event, {
+          world,
+          screen,
+          canvas,
+          doc: getDoc(),
+          editor: ctx.getEditor(),
+        })
+      ) {
+        return;
+      }
+    }
     const wasPinching = touchTracker.pointers.size >= 2;
     if (event.pointerType === "touch") {
       touchTracker = removeTouchPointer(touchTracker, event.pointerId);
@@ -592,15 +663,15 @@ export function attachPointerListeners(
           gesture.originalBox !== null &&
           gesture.shapeIds.length === 1
         ) {
-          const cx = gesture.originalBox.x + gesture.originalBox.width / 2;
-          const cy = gesture.originalBox.y + gesture.originalBox.height / 2;
-          const startAngle = Math.atan2(gesture.startWorld.y - cy, gesture.startWorld.x - cx);
-          const currAngle = Math.atan2(world.y - cy, world.x - cx);
-          const deltaDeg = ((currAngle - startAngle) * 180) / Math.PI;
-          const rawDeg = (gesture.initialRotation ?? 0) + deltaDeg;
           const constraintActive =
             ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
-          const finalDeg = constraintActive ? Math.round(rawDeg / 15) * 15 : rawDeg;
+          const finalDeg = computeRotationAngle(
+            gesture.originalBox,
+            gesture.startWorld,
+            world,
+            gesture.initialRotation ?? 0,
+            constraintActive,
+          );
           execute([
             {
               type: COMMANDS.setShapeRotation,
@@ -613,7 +684,13 @@ export function attachPointerListeners(
             canvas.hasCapability(kind, CAPABILITIES.container),
           );
         } else if (before === STATES.resizingShape) {
-          commitResizeGesture(doc, canvas, gesture, commitWorld, execute);
+          commitResizeGesture(
+            doc,
+            canvas,
+            gesture,
+            toLocalResizePoint(doc, gesture, commitWorld),
+            execute,
+          );
         } else if (before === STATES.drawingShape) {
           commitDrawGesture(
             doc,

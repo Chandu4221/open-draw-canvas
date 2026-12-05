@@ -71,6 +71,30 @@ export function pickShapesInBox(
   return result;
 }
 
+function hitTestShapeInWorld(
+  document: Document,
+  shape: Document["shapes"][ShapeId],
+  worldBox: BoundingBox,
+  worldPoint: Point,
+  registry?: ShapeKindRegistry,
+): boolean {
+  const rotation = shape.rotation ?? 0;
+  const hitBox = rotation !== 0 ? absoluteBoundingBox(document, shape) : worldBox;
+  const testPoint =
+    rotation !== 0
+      ? rotatePointAround(
+          worldPoint,
+          { x: hitBox.x + hitBox.width / 2, y: hitBox.y + hitBox.height / 2 },
+          -rotation,
+        )
+      : worldPoint;
+  const customTester = registry?.get(shape.kind)?.hitTest;
+  if (customTester !== undefined) {
+    return customTester(hitBox, shape, testPoint);
+  }
+  return pointInBox(hitBox, testPoint);
+}
+
 export function pickShape(
   document: Document,
   worldPoint: Point,
@@ -81,23 +105,10 @@ export function pickShape(
     const candidates = querySpatialIndexPoint(spatialIndex, worldPoint, 8);
     for (const item of candidates) {
       const shape = document.shapes[item.id];
-      if (shape === undefined) continue;
-      const rotation = shape.rotation ?? 0;
-      const hitBox = rotation !== 0 ? absoluteBoundingBox(document, shape) : item.box;
-      const testPoint =
-        rotation !== 0
-          ? rotatePointAround(
-              worldPoint,
-              { x: hitBox.x + hitBox.width / 2, y: hitBox.y + hitBox.height / 2 },
-              -rotation,
-            )
-          : worldPoint;
-      const customTester = registry?.get(shape.kind)?.hitTest;
-      if (customTester !== undefined) {
-        if (customTester(hitBox, shape, testPoint)) {
-          return shape.id;
-        }
-      } else if (pointInBox(hitBox, testPoint)) {
+      if (
+        shape !== undefined &&
+        hitTestShapeInWorld(document, shape, item.box, worldPoint, registry)
+      ) {
         return shape.id;
       }
     }
@@ -108,21 +119,7 @@ export function pickShape(
   for (let index = ordered.length - 1; index >= 0; index -= 1) {
     const shape = ordered[index]!;
     const box = absoluteBoundingBox(document, shape);
-    const rotation = shape.rotation ?? 0;
-    const testPoint =
-      rotation !== 0
-        ? rotatePointAround(
-            worldPoint,
-            { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-            -rotation,
-          )
-        : worldPoint;
-    const customTester = registry?.get(shape.kind)?.hitTest;
-    if (customTester !== undefined) {
-      if (customTester(box, shape, testPoint)) {
-        return shape.id;
-      }
-    } else if (pointInBox(box, testPoint)) {
+    if (hitTestShapeInWorld(document, shape, box, worldPoint, registry)) {
       return shape.id;
     }
   }
@@ -154,6 +151,7 @@ export function pickHandle(
   camera: Camera,
   worldBox: BoundingBox,
   screenPoint: Point,
+  rotation = 0,
 ): HandleId | null {
   const midX = worldBox.x + worldBox.width / 2;
   const midY = worldBox.y + worldBox.height / 2;
@@ -171,7 +169,9 @@ export function pickHandle(
     [HANDLES.e, { x: right, y: midY }],
   ];
   for (const [handle, position] of handles) {
-    const onScreen = worldToScreen(camera, position);
+    const worldPos =
+      rotation !== 0 ? rotatePointAround(position, { x: midX, y: midY }, rotation) : position;
+    const onScreen = worldToScreen(camera, worldPos);
     if (
       Math.abs(onScreen.x - screenPoint.x) <= HANDLE_PICK_RADIUS_PX &&
       Math.abs(onScreen.y - screenPoint.y) <= HANDLE_PICK_RADIUS_PX
