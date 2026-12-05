@@ -50,6 +50,7 @@ export interface EditorOptions {
   readonly customShapes?: readonly CustomShapeExtension[];
   readonly renderCustomOverlays?: (context: EditorOverlayContext) => readonly string[];
   readonly snapping?: boolean | SnapConfig | undefined;
+  readonly aspectConstraintKey?: "shift" | "ctrl" | undefined;
   readonly interceptPointerDown?:
     | ((
         event: PointerEvent,

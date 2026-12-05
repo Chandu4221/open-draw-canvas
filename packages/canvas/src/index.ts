@@ -67,6 +67,9 @@ export { CanvasError, CANVAS_ERRORS, type CanvasErrorCode } from "./errors";
 
 export {
   MIN_SHAPE_SIZE,
+  constrainLineAngle45,
+  constrainPointSquare,
+  constrainResizePoint,
   flipHandle,
   normalizeBox,
   resizeBox,

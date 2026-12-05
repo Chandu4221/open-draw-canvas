@@ -1701,6 +1701,87 @@ describe("createEditor", () => {
     expect(created.boundingBox).toEqual({ x: 20, y: 20, width: 60, height: 60 });
   });
 
+  it("constrains drawn rectangle to a square when Shift is held", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: TOOLS.drawRect,
+      snapping: false,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+      shiftKey: true,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 220, clientY: 150, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 220, clientY: 150, shiftKey: true });
+
+    const created = Object.values(editor.getDocument().shapes)[0]!;
+    expect(created.boundingBox).toEqual({ x: 100, y: 100, width: 120, height: 120 });
+  });
+
+  it("constrains drawn line to 45-degree increments when Shift is held", () => {
+    editor = createEditor(container as unknown as HTMLElement, {
+      tool: TOOLS.drawLine,
+      snapping: false,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+      shiftKey: true,
+      preventDefault: () => {},
+    });
+    // Angle ~10 deg from horizontal -> should snap to 0 deg (horizontal line)
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 200, clientY: 115, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 200, clientY: 115, shiftKey: true });
+
+    const created = Object.values(editor.getDocument().shapes)[0]! as {
+      start: { x: number; y: number };
+      end: { x: number; y: number };
+      boundingBox: { x: number; y: number; width: number; height: number };
+    };
+    expect(created.start.y).toBe(created.end.y);
+    expect(created.end.x - created.start.x).toBeGreaterThan(95);
+  });
+
+  it("preserves aspect ratio during resize when Shift is held", () => {
+    const rect = createRect(parseShapeId("rect-aspect"), {
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 100,
+    });
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([rect]),
+      snapping: false,
+    });
+    editor.select(rect.id);
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // SE handle at (200, 100)
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 200,
+      clientY: 100,
+      shiftKey: true,
+      preventDefault: () => {},
+    });
+    // Drag SE to (300, 110): scaleX = 1.5, scaleY = 1.1 -> max scale 1.5 -> 300x150
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 300, clientY: 110, shiftKey: true });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 300, clientY: 110, shiftKey: true });
+
+    const updated = editor.getDocument().shapes[rect.id]!;
+    expect(updated.boundingBox).toEqual({ x: 0, y: 0, width: 300, height: 150 });
+  });
+
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
     let clipboardText = "";
     const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");

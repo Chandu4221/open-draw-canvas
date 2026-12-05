@@ -434,6 +434,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
         options.onDoubleClick?.(hitId);
       },
       snapConfig: options.snapping,
+      aspectConstraintKey: options.aspectConstraintKey,
       onError: handleError,
     },
     abortSignal,

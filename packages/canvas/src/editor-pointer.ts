@@ -9,7 +9,13 @@ import {
 import type { CanvasController } from "./create-canvas";
 import { CANVAS_EVENTS } from "./events";
 import { GESTURE_KINDS, type GestureKind } from "./gestures";
-import { normalizeBox, unionBoxes } from "./geometry";
+import {
+  constrainLineAngle45,
+  constrainPointSquare,
+  constrainResizePoint,
+  normalizeBox,
+  unionBoxes,
+} from "./geometry";
 import { STATES } from "./states";
 import { TOOLS, type ToolId } from "./tools";
 import {
@@ -50,6 +56,7 @@ export interface PointerBindingContext {
   readonly nextShapeId: (doc?: Document) => ShapeId;
   readonly onDoubleClick?: ((shapeId: ShapeId) => void) | undefined;
   readonly snapConfig?: SnapConfig | boolean | undefined;
+  readonly aspectConstraintKey?: "shift" | "ctrl" | undefined;
   readonly interceptPointerDown?:
     | ((
         event: PointerEvent,
@@ -97,6 +104,32 @@ export function attachPointerListeners(
       ctx.snapConfig === false ||
       (typeof ctx.snapConfig === "object" && ctx.snapConfig.enabled === false)
     );
+  }
+
+  function resolveConstrainedWorld(
+    event: PointerEvent,
+    gesture: ActiveGesture,
+    baseWorld: Point,
+    tool: ToolId,
+  ): Point {
+    const active = ctx.aspectConstraintKey === "ctrl" ? event.ctrlKey : event.shiftKey;
+    if (!active) return baseWorld;
+    if (gesture.kind === GESTURE_KINDS.draw) {
+      if (tool === TOOLS.drawLine) {
+        return constrainLineAngle45(gesture.startWorld, baseWorld);
+      }
+      if (tool !== TOOLS.drawPenPath && tool !== TOOLS.drawText) {
+        return constrainPointSquare(gesture.startWorld, baseWorld);
+      }
+    }
+    if (
+      gesture.kind === GESTURE_KINDS.resize &&
+      gesture.originalBox !== null &&
+      gesture.handleId !== null
+    ) {
+      return constrainResizePoint(gesture.originalBox, gesture.handleId, baseWorld);
+    }
+    return baseWorld;
   }
 
   function computeSnapForPointer(
@@ -427,6 +460,8 @@ export function attachPointerListeners(
       snapGuides = [];
     }
 
+    effectiveWorld = resolveConstrainedWorld(event, gesture, effectiveWorld, getTool());
+
     setGesture({
       ...gesture,
       snapGuides,
@@ -490,6 +525,9 @@ export function attachPointerListeners(
         gesture.handleId,
         gesture.shapeIds,
       ).snappedWorld;
+    }
+    if (hasPassedDragThreshold) {
+      commitWorld = resolveConstrainedWorld(event, gesture, commitWorld, tool);
     }
 
     canvas.dispatch({

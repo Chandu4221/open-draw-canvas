@@ -180,3 +180,55 @@ export function resizeBoxWithHandle(
     handle: flipHandle(handle, flippedX, flippedY),
   };
 }
+
+export function constrainPointSquare(start: Point, end: Point): Point {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const side = Math.max(Math.abs(dx), Math.abs(dy));
+  return {
+    x: start.x + (dx >= 0 ? side : -side),
+    y: start.y + (dy >= 0 ? side : -side),
+  };
+}
+
+export function constrainLineAngle45(start: Point, end: Point): Point {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0) return end;
+  const angle = Math.atan2(dy, dx);
+  const step = Math.PI / 4;
+  const snappedAngle = Math.round(angle / step) * step;
+  return {
+    x: start.x + Math.cos(snappedAngle) * dist,
+    y: start.y + Math.sin(snappedAngle) * dist,
+  };
+}
+
+export function constrainResizePoint(
+  original: BoundingBox,
+  handle: HandleId,
+  worldPoint: Point,
+): Point {
+  const isCorner =
+    handle === HANDLES.nw ||
+    handle === HANDLES.ne ||
+    handle === HANDLES.se ||
+    handle === HANDLES.sw;
+  if (!isCorner || original.width <= 0 || original.height <= 0) {
+    return worldPoint;
+  }
+  const anchorX =
+    handle === HANDLES.nw || handle === HANDLES.sw ? original.x + original.width : original.x;
+  const anchorY =
+    handle === HANDLES.nw || handle === HANDLES.ne ? original.y + original.height : original.y;
+
+  const dx = worldPoint.x - anchorX;
+  const dy = worldPoint.y - anchorY;
+  const scale = Math.max(Math.abs(dx) / original.width, Math.abs(dy) / original.height);
+
+  return {
+    x: anchorX + (dx >= 0 ? 1 : -1) * original.width * scale,
+    y: anchorY + (dy >= 0 ? 1 : -1) * original.height * scale,
+  };
+}
