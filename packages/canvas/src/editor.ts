@@ -2,6 +2,7 @@
 // Mounts an interactive SVG drawing canvas into any DOM container with zero framework dependencies.
 import {
   isRootId,
+  SHAPE_KINDS,
   type BoundingBox,
   type CustomShapeKind,
   type PluginId,
@@ -9,6 +10,7 @@ import {
   type ShapeId,
 } from "@open-draw/contracts";
 import {
+  absoluteBoundingBox,
   applyTransaction,
   COMMANDS,
   createDocument,
@@ -44,6 +46,10 @@ import { computeEditorOverlays } from "./editor-overlays";
 import { attachPointerListeners } from "./editor-pointer";
 import { attachKeyboardListeners } from "./editor-keyboard";
 import { exportDocumentToSvg } from "./editor-export";
+import {
+  mountInlineTextEditor,
+  type InlineTextEditorHandle,
+} from "./inline-text-editor";
 import {
   buildAlignCommands,
   buildDistributeCommands,
@@ -99,6 +105,7 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
   let lastWorld: Point = { x: 0, y: 0 };
   let spacePressed = false;
   let isDestroyed = false;
+  let activeTextEditor: InlineTextEditorHandle | null = null;
   const abortController = typeof AbortController !== "undefined" ? new AbortController() : null;
   const abortSignal = abortController?.signal;
 
@@ -437,6 +444,24 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
       nextShapeId: idSequence.nextShapeId,
       interceptPointerDown: options.interceptPointerDown,
       onDoubleClick: (hitId) => {
+        const hitShape = doc.shapes[hitId];
+        if (hitShape !== undefined && hitShape.kind === SHAPE_KINDS.text) {
+          activeTextEditor?.close(true);
+          activeTextEditor = mountInlineTextEditor({
+            container,
+            shapeId: hitId,
+            box: absoluteBoundingBox(doc, hitShape),
+            camera: canvas.getCamera(),
+            initialText: hitShape.content ?? "",
+            onCommit: (id, text) => {
+              activeTextEditor = null;
+              execute([{ type: COMMANDS.setShapeContent, id, content: text }]);
+            },
+            onCancel: () => {
+              activeTextEditor = null;
+            },
+          });
+        }
         options.onDoubleClick?.(hitId);
       },
       snapConfig: options.snapping,
@@ -714,6 +739,8 @@ export function createEditor(container: HTMLElement, options: EditorOptions = {}
     render,
     destroy: () => {
       isDestroyed = true;
+      activeTextEditor?.close(false);
+      activeTextEditor = null;
       if (abortController !== null) {
         abortController.abort();
       }

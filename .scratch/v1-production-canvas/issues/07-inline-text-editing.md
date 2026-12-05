@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Double-clicking a text shape (or pressing `Enter` on a single selected text shape) mounts an inline `<textarea>` aligned to the shape's screen-space bounds and zoom.
-- [ ] Pressing `Ctrl/Cmd+Enter` or blurring the input commits the updated text via an undoable `setTextContent` transaction; pressing `Escape` cancels without mutating the document.
-- [ ] While the inline editor is active, canvas keyboard shortcuts (like `Delete`, `V`, `R`) do not intercept typing inside the `<textarea>`.
-- [ ] Destroying the editor cleans up any open inline text overlay without leaks.
-- [ ] All tests pass and `pnpm check` is green.
+- [x] Double-clicking a text shape (or pressing `Enter` on a single selected text shape) mounts an inline `<textarea>` aligned to the shape's screen-space bounds and zoom.
+- [x] Pressing `Ctrl/Cmd+Enter` or blurring the input commits the updated text via an undoable `setTextContent` transaction; pressing `Escape` cancels without mutating the document.
+- [x] While the inline editor is active, canvas keyboard shortcuts (like `Delete`, `V`, `R`) do not intercept typing inside the `<textarea>`.
+- [x] Destroying the editor cleans up any open inline text overlay without leaks.
+- [x] All tests pass and `pnpm check` is green.

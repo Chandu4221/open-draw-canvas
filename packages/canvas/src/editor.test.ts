@@ -1,7 +1,7 @@
 // Standalone editor behavior tests.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FILL_STYLES, parsePluginId, parseShapeId, ROOT_ID } from "@open-draw/contracts";
-import { COMMANDS, createDocument, createLine, createRect } from "@open-draw/document";
+import { COMMANDS, createDocument, createLine, createRect, createText } from "@open-draw/document";
 import { createEditor, type Editor } from "./editor";
 import { CONTROLLER_EVENTS } from "./events";
 import { STATES } from "./states";
@@ -1934,6 +1934,48 @@ describe("createEditor", () => {
     const created = Object.values(editor.getDocument().shapes).find((s) => s.id !== existingLine.id)!;
     expect(created.boundingBox.x).toBe(250);
     expect(created.boundingBox.y).toBe(180);
+  });
+
+  it("mounts inline textarea on double-click of text shape, commits on blur/Ctrl+Enter, and cancels on Escape", () => {
+    const textShape = createText(
+      parseShapeId("text-inline-1"),
+      { x: 50, y: 60, width: 120, height: 32 },
+      { content: "Initial" },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([textShape]),
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    mockSvg.dispatch("dblclick", { button: 0, clientX: 80, clientY: 70, preventDefault: () => {} });
+
+    const textarea = container.querySelector<MockDomNode>(".od-inline-text-editor");
+    expect(textarea).not.toBeNull();
+    expect(textarea!.value).toBe("Initial");
+
+    // Edit and cancel with Escape -> no mutation, overlay removed
+    textarea!.value = "Discarded";
+    textarea!.dispatch("keydown", { key: "Escape", preventDefault: () => {}, stopPropagation: () => {} });
+    expect(container.querySelector(".od-inline-text-editor")).toBeNull();
+    expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Initial");
+
+    // Open again, edit, and commit via Ctrl+Enter -> undoable mutation
+    mockSvg.dispatch("dblclick", { button: 0, clientX: 80, clientY: 70, preventDefault: () => {} });
+    const textarea2 = container.querySelector<MockDomNode>(".od-inline-text-editor");
+    expect(textarea2).not.toBeNull();
+    textarea2!.value = "Updated Title";
+    textarea2!.dispatch("keydown", {
+      key: "Enter",
+      ctrlKey: true,
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    });
+
+    expect(container.querySelector(".od-inline-text-editor")).toBeNull();
+    expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Updated Title");
+    expect(editor.canUndo()).toBe(true);
+    editor.undo();
+    expect(editor.getDocument().shapes[textShape.id]!.content).toBe("Initial");
   });
 
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {
