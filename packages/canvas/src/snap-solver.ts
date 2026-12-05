@@ -1,6 +1,13 @@
 // Pure spatial snap solver and alignment guide calculations.
-import type { BoundingBox, Point, ShapeId } from "@open-draw/contracts";
-import { type ChildIndex, type Document, buildChildIndex, subtreeOf } from "@open-draw/document";
+import { SHAPE_KINDS, type BoundingBox, type Point, type ShapeId } from "@open-draw/contracts";
+import {
+  absoluteBoundingBox,
+  type ChildIndex,
+  type Document,
+  type LineShape,
+  buildChildIndex,
+  subtreeOf,
+} from "@open-draw/document";
 import type { HandleId } from "./handles";
 import { HANDLES } from "./handles";
 import { flipHandle, resizeBox } from "./geometry";
@@ -302,8 +309,27 @@ export function resolvePointerSnap(ctx: PointerSnapContext): {
     }
   }
 
-  const targets =
+  const rawTargets =
     ctx.snapToShapes === false ? [] : querySpatialIndexBox(ctx.spatialIndex, ctx.viewportBox);
+  const targets: SnapTarget[] = [];
+  for (const item of rawTargets) {
+    targets.push(item);
+    const shape = ctx.doc.shapes[item.id];
+    if (shape !== undefined && shape.kind === SHAPE_KINDS.line) {
+      const line = shape as LineShape;
+      const absBox = absoluteBoundingBox(ctx.doc, line);
+      targets.push(
+        {
+          id: item.id,
+          box: { x: absBox.x + line.start.x, y: absBox.y + line.start.y, width: 0, height: 0 },
+        },
+        {
+          id: item.id,
+          box: { x: absBox.x + line.end.x, y: absBox.y + line.end.y, width: 0, height: 0 },
+        },
+      );
+    }
+  }
   const snapOpts: SnapOptions = {
     thresholdPx: ctx.thresholdPx,
     zoom: ctx.zoom,

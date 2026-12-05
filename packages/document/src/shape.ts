@@ -2,6 +2,7 @@
 // Invariants live in types; constructors validate at the boundary and internal
 // code trusts the result.
 import type {
+  ArrowStyle,
   BoundingBox,
   CustomShapeKind,
   FillStyle,
@@ -64,6 +65,8 @@ export interface LineShape extends BaseShape {
   readonly kind: (typeof SHAPE_KINDS)["line"];
   readonly start: Point;
   readonly end: Point;
+  readonly startArrow?: ArrowStyle;
+  readonly endArrow?: ArrowStyle;
 }
 
 export interface PenPathShape extends BaseShape {

@@ -156,7 +156,27 @@ function parseShape(value: unknown): Shape {
   if (kind === SHAPE_KINDS.line) {
     const start = parsePoint(value.start, "line start");
     const end = parsePoint(value.end, "line end");
-    return { ...base, kind, start, end } as Shape;
+    const validArrows = new Set(["none", "triangle", "open"]);
+    if (
+      value.startArrow !== undefined &&
+      (typeof value.startArrow !== "string" || !validArrows.has(value.startArrow))
+    ) {
+      throw new DocumentError("invalidShape", `invalid startArrow: ${String(value.startArrow)}`);
+    }
+    if (
+      value.endArrow !== undefined &&
+      (typeof value.endArrow !== "string" || !validArrows.has(value.endArrow))
+    ) {
+      throw new DocumentError("invalidShape", `invalid endArrow: ${String(value.endArrow)}`);
+    }
+    return {
+      ...base,
+      kind,
+      start,
+      end,
+      ...(value.startArrow === undefined ? {} : { startArrow: value.startArrow }),
+      ...(value.endArrow === undefined ? {} : { endArrow: value.endArrow }),
+    } as Shape;
   }
   if (kind === SHAPE_KINDS.penPath) {
     if (!Array.isArray(value.points)) {

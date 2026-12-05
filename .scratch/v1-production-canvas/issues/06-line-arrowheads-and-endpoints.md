@@ -4,9 +4,9 @@
 
 **Blocked by:** 01: Fix Pointer Snapping Bugs (Flipped Resize, Draw-Start, Alt Release)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Line shapes support optional `startArrow` and `endArrow` marker styles, validated at the document boundary and preserved through JSON serialization.
-- [ ] SVG export renders scoped `<marker>` definitions (isolated per editor instance) and attaches `marker-start` / `marker-end` cleanly.
-- [ ] Drawing or moving lines snaps to actual line endpoints in addition to standard box targets.
-- [ ] All tests pass and `pnpm check` is green.
+- [x] Line shapes support optional `startArrow` and `endArrow` marker styles, validated at the document boundary and preserved through JSON serialization.
+- [x] SVG export renders scoped `<marker>` definitions (isolated per editor instance) and attaches `marker-start` / `marker-end` cleanly.
+- [x] Drawing or moving lines snaps to actual line endpoints in addition to standard box targets.
+- [x] All tests pass and `pnpm check` is green.

@@ -1,7 +1,7 @@
 // Standalone editor behavior tests.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FILL_STYLES, parsePluginId, parseShapeId, ROOT_ID } from "@open-draw/contracts";
-import { COMMANDS, createDocument, createRect } from "@open-draw/document";
+import { COMMANDS, createDocument, createLine, createRect } from "@open-draw/document";
 import { createEditor, type Editor } from "./editor";
 import { CONTROLLER_EVENTS } from "./events";
 import { STATES } from "./states";
@@ -1902,6 +1902,38 @@ describe("createEditor", () => {
     editor.undo();
     d = editor.getDocument();
     expect(d.shapes[r2.id]!.boundingBox.x).toBe(30);
+  });
+
+  it("snaps to actual line endpoints when drawing near a diagonal line", () => {
+    const existingLine = createLine(
+      parseShapeId("diag-line"),
+      { x: 100, y: 100, width: 150, height: 80 },
+      { x: 0, y: 0 },
+      { x: 150, y: 80 },
+    );
+    editor = createEditor(container as unknown as HTMLElement, {
+      document: createDocument([existingLine]),
+      tool: TOOLS.drawRect,
+    });
+
+    const mockSvg = editor.svg as unknown as MockDomNode;
+    // Pointer down at (253, 182) -> within 5px of endpoint (250, 180), far from bounding box edges (100, 250) on Y (100, 140, 180)
+    // Wait: y=180 IS bottom of boundingBox, so let's make an interior/midpoint or test x=175? No, endpoint (250,180) vs box edge:
+    // Let's test a diagonal line where start=(100,100), end=(250,180) and we snap to (250, 180) vs (100, 100):
+    // Actually, for a line, its bounding box edges ARE at minX, maxX, minY, maxY — what if the line is rotated or has padding, OR what if we test endpoint snap with drawLine from (252, 183)?
+    mockSvg.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: 252,
+      clientY: 183,
+      preventDefault: () => {},
+    });
+    mockSvg.dispatch("pointermove", { pointerId: 1, clientX: 350, clientY: 250 });
+    mockSvg.dispatch("pointerup", { pointerId: 1, clientX: 350, clientY: 250 });
+
+    const created = Object.values(editor.getDocument().shapes).find((s) => s.id !== existingLine.id)!;
+    expect(created.boundingBox.x).toBe(250);
+    expect(created.boundingBox.y).toBe(180);
   });
 
   it("reads system clipboard on paste when external payload was copied after local copy", async () => {

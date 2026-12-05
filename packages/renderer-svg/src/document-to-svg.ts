@@ -93,11 +93,35 @@ export const DEFAULT_SHAPE_RENDERERS: Readonly<Record<string, ShapeSvgRenderer>>
     const fillOpacityAttr = fillOpacity !== undefined ? ` fill-opacity="${fillOpacity}"` : "";
     return `${defs ?? ""}<ellipse cx="${num(box.x + box.width / 2)}" cy="${num(box.y + box.height / 2)}" rx="${num(box.width / 2, 1)}" ry="${num(box.height / 2, 1)}" fill="${fill}" stroke="${stroke}"${strokeWidthAttr}${fillOpacityAttr} />`;
   },
-  [SHAPE_KINDS.line]: (shape, box) => {
+  [SHAPE_KINDS.line]: (shape, box, options) => {
     const line = shape as LineShape;
     const stroke = escapeXml(shape.stroke ?? RENDER_STYLES.contentStroke);
     const strokeWidth = num(shape.strokeWidth, 2);
-    return `<line x1="${num(box.x + line.start.x)}" y1="${num(box.y + line.start.y)}" x2="${num(box.x + line.end.x)}" y2="${num(box.y + line.end.y)}" stroke="${stroke}" stroke-width="${strokeWidth}" />`;
+    const prefix = options?.instanceId ? `${escapeXml(options.instanceId)}-` : "";
+    const safeId = escapeXml(shape.id);
+    const defsParts: string[] = [];
+    let markerStartAttr = "";
+    let markerEndAttr = "";
+
+    const buildMarker = (id: string, style: string): string => {
+      if (style === "open") {
+        return `<marker id="${id}" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M 2 2 L 8 5 L 2 8" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker>`;
+      }
+      return `<marker id="${id}" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 z" fill="${stroke}" /></marker>`;
+    };
+
+    if (line.startArrow && line.startArrow !== "none") {
+      const mId = `od-arrow-${prefix}${safeId}-start`;
+      defsParts.push(buildMarker(mId, line.startArrow));
+      markerStartAttr = ` marker-start="url(#${mId})"`;
+    }
+    if (line.endArrow && line.endArrow !== "none") {
+      const mId = `od-arrow-${prefix}${safeId}-end`;
+      defsParts.push(buildMarker(mId, line.endArrow));
+      markerEndAttr = ` marker-end="url(#${mId})"`;
+    }
+    const defs = defsParts.length > 0 ? `<defs>${defsParts.join("")}</defs>` : "";
+    return `${defs}<line x1="${num(box.x + line.start.x)}" y1="${num(box.y + line.start.y)}" x2="${num(box.x + line.end.x)}" y2="${num(box.y + line.end.y)}" stroke="${stroke}" stroke-width="${strokeWidth}"${markerStartAttr}${markerEndAttr} />`;
   },
   [SHAPE_KINDS.penPath]: (shape, box) => {
     const pen = shape as PenPathShape;

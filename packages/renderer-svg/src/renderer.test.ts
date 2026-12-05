@@ -445,5 +445,23 @@ describe("visible text on shapes (shape.content)", () => {
       const svg = documentToSvg(doc);
       expect(svg).toContain('transform="rotate(45 150 150)"');
     });
+
+    it("renders line arrowheads with scoped SVG marker definitions", () => {
+      const lineId = parseShapeId("line-arrows");
+      const line = {
+        ...createRect(lineId, { x: 10, y: 10, width: 100, height: 50 }),
+        kind: "line" as const,
+        start: { x: 0, y: 0 },
+        end: { x: 100, y: 50 },
+        startArrow: "open" as const,
+        endArrow: "triangle" as const,
+      };
+      const doc = createDocument([line]);
+      const svg = documentToSvg(doc, { instanceId: "inst-a" });
+      expect(svg).toContain("<marker id=");
+      expect(svg).toContain("inst-a-line-arrows");
+      expect(svg).toContain('marker-start="url(#');
+      expect(svg).toContain('marker-end="url(#');
+    });
   });
 });
